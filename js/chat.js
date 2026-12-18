@@ -46,6 +46,11 @@ function renderRooms() {
       box.append(b);
     });
   });
+  if (!S.server) {
+    const box2 = $('#msgs');
+    if (box2) box2.innerHTML = '<div class="empty">مفيش سيرفر مفتوح.<br>من الشمال: ادخل سيرفر بكود دعوة، أو ابدأ سيرفر لنفسك.</div>';
+    const rn = $('#roomName'); if (rn) rn.textContent = 'الشلة';
+  }
   if (!S.rooms.length) {
     if (!S.server) {
       const j = el('button', 'room', '<span>⇥</span><span>ادخل سيرفر بكود</span>');
