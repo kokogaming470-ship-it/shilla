@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الشلة</title>
+<meta name="theme-color" content="#07070B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ============ intro ============ -->
+<div id="intro" class="intro">
+  <div class="intro-inner">
+    <div class="intro-mark">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="gi" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#9D7BFF"/><stop offset=".55" stop-color="#6E4BFF"/><stop offset="1" stop-color="#3AC6A8"/>
+          </linearGradient>
+        </defs>
+        <path class="im-shape" d="M60 6 111 33v54L60 114 9 87V33z" fill="url(#gi)"/>
+        <path class="im-line" d="M36 46h48M36 60h40M36 74h28" stroke="#0A0A10" stroke-width="7" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div class="im-glow"></div>
+    </div>
+    <div class="intro-name">الشلة<span>الفرفوشة</span></div>
+    <div class="intro-bar"><i></i></div>
+  </div>
+</div>
+
+<!-- ============ maintenance ============ -->
+<div id="maint" class="maint hidden">
+  <div class="maint-bg"><i></i><i></i><i></i></div>
+  <div class="maint-card">
+    <div class="maint-gear">
+      <svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="50" cy="50" r="18"/><g class="gear-teeth"><path d="M50 14v12M50 74v12M14 50h12M74 50h12M25 25l8 8M67 67l8 8M75 25l-8 8M33 67l-8 8"/></g></g></svg>
+    </div>
+    <h1 id="maintTitle">الشلة في صيانة</h1>
+    <p id="maintMsg">بنظبط حاجة صغيرة ونرجع في دقايق.</p>
+    <div class="maint-dots"><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<!-- ============ auth ============ -->
+<div id="auth" class="auth hidden">
+  <div class="auth-bg"><span></span><span></span><span></span></div>
+  <div class="auth-card">
+    <div class="auth-brand">
+      <svg viewBox="0 0 120 120" class="brand-mark" aria-hidden="true">
+        <defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D7BFF"/><stop offset=".55" stop-color="#6E4BFF"/><stop offset="1" stop-color="#3AC6A8"/></linearGradient></defs>
+        <path d="M60 6 111 33v54L60 114 9 87V33z" fill="url(#ga)"/>
+        <path d="M36 46h48M36 60h40M36 74h28" stroke="#0A0A10" stroke-width="7" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div>
+        <h1>الشلة</h1>
+        <p>اتكلم، اتكلموا، خليكم مع بعض.</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="in" role="tab">دخول</button>
+      <button class="tab" data-tab="up" role="tab">حساب جديد</button>
+    </div>
+
+    <form id="formIn" class="form" autocomplete="on">
+      <label>اسم المستخدم أو الإيميل<input name="who" type="text" autocomplete="username" required placeholder="leader_shadow"></label>
+      <label>كلمة السر<input name="pass" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••"></label>
+      <button class="btn primary" type="submit"><span>ادخل</span></button>
+    </form>
+
+    <form id="formUp" class="form hidden" autocomplete="on">
+      <label>اسمك اللي هيظهر<input name="display" type="text" maxlength="40" required placeholder="مثلاً: حنكش"></label>
+      <label>اسم المستخدم<input name="username" type="text" pattern="[A-Za-z0-9_]{3,20}" required placeholder="leader_shadow" title="حروف إنجليزي وأرقام و _ بس، من ٣ لـ ٢٠"></label>
+      <label>الإيميل<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <label>كلمة السر<input name="pass" type="password" autocomplete="new-password" required minlength="6" placeholder="٦ حروف على الأقل"></label>
+      <button class="btn primary" type="submit"><span>اعمل الحساب</span></button>
+      <p class="hint">اسم المستخدم بيتحدد من لوحة التحكم بعد كده لو عايز تغيّره.</p>
+    </form>
+
+    <p id="authErr" class="err hidden"></p>
+    <p class="auth-foot">الشلة — نسخة <b id="ver">3.0</b></p>
+  </div>
+</div>
+
+<!-- ============ app ============ -->
+<div id="app" class="app hidden">
+  <aside class="rail">
+    <div class="rail-top">
+      <button class="rail-logo" id="btnHome" title="الشلة">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 6 111 33v54L60 114 9 87V33z" fill="currentColor"/><path d="M36 46h48M36 60h40M36 74h28" stroke="#07070B" stroke-width="8" stroke-linecap="round" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="rail-list" id="serverList"></div>
+    <div class="rail-bottom">
+      <button class="rail-add" id="btnAddServer" title="سيرفر جديد">+</button>
+      <button class="rail-me" id="btnMe" title="حسابي"><span class="av" id="meAv"></span></button>
+    </div>
+  </aside>
+
+  <aside class="rooms" id="roomsCol">
+    <header class="rooms-head">
+      <div>
+        <h2 id="srvName">الشلة</h2>
+        <p id="srvSub">سيرفر</p>
+      </div>
+      <button class="icon-btn" id="btnSrvMenu" title="خيارات">⋯</button>
+    </header>
+    <div class="rooms-scroll" id="roomList"></div>
+    <footer class="me-card">
+      <span class="av" id="meAv2"></span>
+      <div class="me-info">
+        <b id="meName">—</b>
+        <small id="meUser">@—</small>
+      </div>
+      <button class="icon-btn" id="btnSettings" title="إعدادات">
+        <svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+      </button>
+    </footer>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <button class="icon-btn only-mobile" id="btnRooms" title="الرومات">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+      <div class="top-title">
+        <h2 id="roomName">—</h2>
+        <p id="roomSub"></p>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnCall" title="مكالمة صوتية">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M6.6 3.5 9 4.2c.5.2.8.7.7 1.2l-.5 2.4c-.1.5-.5.8-1 .9l-1.6.2a12 12 0 0 0 6.8 6.8l.2-1.6c.1-.5.4-.9.9-1l2.4-.5c.5-.1 1 .2 1.2.7l.7 2.4c.2.6-.2 1.2-.8 1.3-6.9 1.4-13-4.7-11.6-11.6.1-.6.7-1 1.3-.8z"/></svg>
+        </button>
+        <button class="icon-btn" id="btnMembers" title="الأعضاء">
+          <svg viewBox="0 0 24 24" class="ic"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.2c2.6-.4 5 1.4 5 4.3"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="stage" id="stage">
+      <div class="chat-wrap" id="chatWrap">
+        <div class="msgs" id="msgs"></div>
+        <div class="composer" id="composer">
+          <button class="icon-btn" id="btnAttach" title="ملف">
+            <svg viewBox="0 0 24 24" class="ic"><path d="M8 12.5V8a4 4 0 0 1 8 0v8.5a3 3 0 0 1-6 0V9"/></svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="اكتب رسالة…"></textarea>
+          <button class="icon-btn rec" id="btnMic" title="تسجيل صوتي">
+            <svg viewBox="0 0 24 24" class="ic"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 12a6.5 6.5 0 0 0 13 0M12 18.5V21"/></svg>
+          </button>
+          <button class="send" id="btnSend" title="إرسال">
+            <svg viewBox="0 0 24 24" class="ic"><path d="M4 12 20 4l-7 16-2.2-6.4z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="voice hidden" id="voiceWrap"></div>
+
+      <aside class="members hidden" id="membersCol">
+        <h3>الأعضاء <span id="memCount"></span></h3>
+        <div id="memberList" class="member-list"></div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- overlays -->
+<div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
+<div id="toasts" class="toasts"></div>
+<div id="incoming" class="incoming hidden"></div>
+<div id="drag" class="drag hidden"><span>سيب الملف هنا</span></div>
+<input type="file" id="filePick" multiple class="hidden">
+
+<script src="vendor/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/rtc.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
