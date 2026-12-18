@@ -14,7 +14,6 @@ function renderServers() {
 }
 async function openServer(id) {
   const srv = S.servers.find(s => s.id === id);
-  console.log('openServer', id, 'found', !!srv, 'servers', S.servers.length);
   if (!srv) return;
   S.server = srv;
   S.room = null;
@@ -23,7 +22,6 @@ async function openServer(id) {
   $('#srvName').textContent = srv.name;
   $('#srvSub').textContent = 'سيرفر';
   await loadRooms(id);
-  console.log('loadRooms done', S.rooms.length);
   renderRooms();
   const first = S.rooms.find(r => r.kind === 'text') || S.rooms[0];
   if (first) openRoom(first.id);
