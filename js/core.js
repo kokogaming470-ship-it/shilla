@@ -301,6 +301,11 @@ function ownerClaimSheet() {
       if (!data) { card.querySelector('#ocErr').textContent = 'الكود غلط، أو حد تاني بقى المالك.'; return; }
       closeModal();
       await loadMe(); paintMe();
+      try {
+        await ensureDefaultServer();
+        await loadServers();
+        if (S.servers.length) await openServer(S.servers[0].id);
+      } catch (_) {}
       toast('إنت مالك الشلة دلوقتي — من الإعدادات تقدر تفتح لوحة التحكم', 5000);
     };
   });
