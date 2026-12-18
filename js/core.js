@@ -161,16 +161,7 @@ async function loadMe() {
   return S.me;
 }
 async function ensureDefaultServer() {
-  const { data } = await sb.from('servers').select('id').limit(1);
-  if (data && data.length) return;
-  const { data: srv, error } = await sb.from('servers').insert({ name: 'الشلة', owner_id: S.me.id }).select().single();
-  if (error) return;
-  await sb.from('server_members').insert({ server_id: srv.id, user_id: S.me.id, role: 'owner' });
-  await sb.from('rooms').insert([
-    { server_id: srv.id, name: 'العامة', kind: 'text', position: 0 },
-    { server_id: srv.id, name: 'الكلام', kind: 'text', position: 1 },
-    { server_id: srv.id, name: 'الروم الصوتي', kind: 'voice', position: 2 }
-  ]);
+  try { await sb.rpc('ensure_default_server'); } catch (_) {}
 }
 async function loadUsers() {
   const { data, error } = await sb.from('app_users').select('*').order('created_at');
