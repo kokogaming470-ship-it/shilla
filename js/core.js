@@ -262,19 +262,19 @@ async function enterApp() {
     await sb.auth.signOut();
     return;
   }
-  if (S.me.is_admin) await ensureDefaultServer();
-  await loadUsers();
-  await loadServers();
-  if (!S.servers.length && S.me.is_admin) { await ensureDefaultServer(); await loadServers(); }
+  const step = async (name, fn) => { try { await fn(); } catch (e) { console.error('STEP FAIL', name, (e && e.message) || e); } };
+  await step('ensure', async () => { if (S.me.is_admin) await ensureDefaultServer(); });
+  await step('users', loadUsers);
+  await step('servers', loadServers);
+  await step('ensure2', async () => { if (!S.servers.length && S.me.is_admin) { await ensureDefaultServer(); await loadServers(); } });
   $('#auth').classList.add('hidden');
   $('#app').classList.remove('hidden');
-  applyMaintenance();
-  paintMe();
-  startPresence();
-  startHeartbeat();
-  if (typeof watchUsers === 'function') watchUsers();
-  if (S.servers.length) await openServer(S.servers[0].id);
-  else renderServers();
+  await step('maint', async () => applyMaintenance());
+  await step('paint', async () => paintMe());
+  await step('presence', async () => startPresence());
+  await step('heartbeat', async () => startHeartbeat());
+  await step('watchUsers', async () => { if (typeof watchUsers === 'function') watchUsers(); });
+  await step('openServer', async () => { if (S.servers.length) await openServer(S.servers[0].id); else renderServers(); });
 }
 
 function paintMe() {
