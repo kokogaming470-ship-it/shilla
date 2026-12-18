@@ -225,6 +225,7 @@ input,textarea{font:inherit;color:inherit}
   transition:.2s var(--ease);
 }
 .composer textarea:focus{border-color:rgba(124,92,255,.6);background:rgba(124,92,255,.07)}
+.send svg{fill:currentColor;stroke:none;width:19px;height:19px}
 .send{width:40px;height:40px;border-radius:12px;background:var(--grad);color:#08080E;display:grid;place-items:center;transition:.2s var(--ease);flex:none}
 .send:hover{transform:translateY(-1px);box-shadow:0 12px 24px -12px rgba(124,92,255,.9)}
 .icon-btn.rec.recording{background:rgba(255,92,108,.18);color:#FF9AA4;animation:recpulse 1.2s infinite}
