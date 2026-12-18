@@ -106,7 +106,7 @@ function applyMaintenance() {
 function showAuth() {
   $('#auth').classList.remove('hidden');
   $('#app').classList.add('hidden');
-  $('#maint').classList.add('hidden');
+  applyMaintenance();
 }
 function authError(msg) {
   const n = $('#authErr');
@@ -247,6 +247,7 @@ async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { showAuth(); return; }
   await enterApp();
+  applyMaintenance();
 }
 
 async function enterApp() {
