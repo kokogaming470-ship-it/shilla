@@ -217,13 +217,13 @@ function renderPresence() {
 /* ---------- heartbeat ---------- */
 function startHeartbeat() {
   clearInterval(S.heartbeatTimer);
-  S.heartbeatTimer = setInterval(async () => {
+  const beat = async () => {
     if (!S.me) return;
-    const call = S.voiceRoom ? 30 : 0;
-    try { await sb.rpc('heartbeat', { p_online: 30, p_call: call }); } catch (_) {}
+    try { await sb.rpc('heartbeat', { p_online: 30, p_call: S.voiceRoom ? 30 : 0 }); } catch (_) {}
     trackPresence();
-  }, 30000);
-  sb.rpc('heartbeat', { p_online: 1, p_call: 0 }).catch(() => {});
+  };
+  S.heartbeatTimer = setInterval(beat, 30000);
+  beat();
 }
 
 /* ---------- boot ---------- */
