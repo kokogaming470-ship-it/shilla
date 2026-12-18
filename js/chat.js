@@ -489,7 +489,8 @@ function settingsSheet() {
       <div class="field"><label>الاسم اللي هيظهر</label><input id="stName" maxlength="40" value="${esc(S.me.display_name)}"></div>
       <div class="field"><label>صورة الحساب</label><input id="stAv" type="file" accept="image/*"></div>
       <p class="hint">اسم المستخدم بيتغيّر من لوحة التحكم بس.</p>
-      <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" href="shilla-android.apk" download>نزّل تطبيق الأندرويد</a>
+      <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="shilla-android.apk" download>نزّل تطبيق الأندرويد</a>
+      <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" href="https://github.com/kokogaming470-ship-it/shilla/releases/download/v3.0/Shilla-3.0-win.zip" target="_blank" rel="noopener">نزّل تطبيق الكمبيوتر (ويندوز)</a>
       <div class="row"><button class="btn sec" id="stOut">اطلع من الحساب</button><button class="btn primary" id="stSave">حفظ</button></div>`;
     card.querySelector('#stSave').onclick = async () => {
       const name = card.querySelector('#stName').value.trim();
