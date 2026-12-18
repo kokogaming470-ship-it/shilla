@@ -275,6 +275,35 @@ async function enterApp() {
   await step('heartbeat', async () => startHeartbeat());
   await step('watchUsers', async () => { if (typeof watchUsers === 'function') watchUsers(); });
   await step('openServer', async () => { if (S.servers.length) await openServer(S.servers[0].id); else renderServers(); });
+  await step('claim', async () => maybeOfferOwnerClaim());
+}
+
+async function maybeOfferOwnerClaim() {
+  if (S.me && S.me.is_admin) return;
+  try {
+    const { data } = await sb.rpc('owner_status');
+    if (!data || data.has_owner || !data.claim_open) return;
+    ownerClaimSheet();
+  } catch (_) {}
+}
+
+function ownerClaimSheet() {
+  modal(card => {
+    card.innerHTML = `<h3>كود المالك</h3><p>لو معاك كود المالك، اكتبه هنا وتصبح مدير الشلة ولوحة التحكم. لو مش معاك، اقفل وكمّل عادي.</p>
+      <div class="field"><label>الكود</label><input id="ocCode" style="direction:ltr" placeholder="SHILLA-..." autocomplete="off"></div>
+      <p id="ocErr" class="hint"></p>
+      <div class="row"><button class="btn sec" data-close>بعدين</button><button class="btn primary" id="ocGo">تأكيد</button></div>`;
+    card.querySelector('#ocGo').onclick = async () => {
+      const code = card.querySelector('#ocCode').value.trim();
+      if (!code) return;
+      const { data, error } = await sb.rpc('claim_owner', { p_code: code });
+      if (error) { card.querySelector('#ocErr').textContent = 'حصلت مشكلة، جرب تاني.'; return; }
+      if (!data) { card.querySelector('#ocErr').textContent = 'الكود غلط، أو حد تاني بقى المالك.'; return; }
+      closeModal();
+      await loadMe(); paintMe();
+      toast('إنت مالك الشلة دلوقتي — من الإعدادات تقدر تفتح لوحة التحكم', 5000);
+    };
+  });
 }
 
 function paintMe() {
