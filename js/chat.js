@@ -88,7 +88,7 @@ function unsubscribeRoom() {
 function subscribeRoom(roomId) {
   unsubscribeRoom();
   const ch = sb.channel('room:' + roomId)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages', filter: `room_id=eq.${roomId}` }, p => {
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages', filter: `room_id=eq.${roomId}` }, async p => {
       if (S.msgs.some(m => m.id === p.new.id)) return;
       let author = userById(p.new.author_id);
       if (!author) { await loadUsers(); author = userById(p.new.author_id); }
