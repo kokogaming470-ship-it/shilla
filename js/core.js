@@ -161,7 +161,8 @@ async function loadMe() {
   return S.me;
 }
 async function ensureDefaultServer() {
-  try { await sb.rpc('ensure_default_server'); } catch (_) {}
+  const { error } = await sb.rpc('ensure_default_server');
+  if (error) console.warn('ensure_default_server failed:', error.message);
 }
 async function loadUsers() {
   const { data, error } = await sb.from('app_users').select('*').order('created_at');
@@ -264,6 +265,7 @@ async function enterApp() {
   if (S.me.is_admin) await ensureDefaultServer();
   await loadUsers();
   await loadServers();
+  if (!S.servers.length && S.me.is_admin) { await ensureDefaultServer(); await loadServers(); }
   $('#auth').classList.add('hidden');
   $('#app').classList.remove('hidden');
   applyMaintenance();
