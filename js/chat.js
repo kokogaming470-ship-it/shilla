@@ -201,7 +201,7 @@ async function sendText() {
 function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
 
 async function uploadFile(file, onProgress) {
-  if (file.size > CFG.MAX_UPLOAD) throw new Error('أقصى حجم للملف ١٠٠ ميجا.');
+  if (file.size > CFG.MAX_UPLOAD) throw new Error('الملف أكبر من ١٠٠ ميجا — أقصى حجم للملف ١٠٠ ميجا.');
   const ext = ((file.name || '').match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0];
   const path = `${S.room.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}${ext}`;
   const big = file.size > 5 * 1024 * 1024;
@@ -255,9 +255,9 @@ async function uploadFile(file, onProgress) {
 }
 
 async function sendFiles(files) {
-  if (!S.room || S.room.kind !== 'text') return;
+  if (!S.room || S.room.kind !== 'text') { toast('افتح روم كتابة الأول عشان تبعت ملف'); return; }
   for (const file of Array.from(files)) {
-    if (file.size > CFG.MAX_UPLOAD) { toast('الملف أكبر من ١٠٠ ميجا'); continue; }
+    if (file.size > CFG.MAX_UPLOAD) { toast('«' + (file.name || 'الملف') + '» أكبر من ١٠٠ ميجا — أقصى حجم للملف ١٠٠ ميجا، اختار ملف أصغر.', 5000); continue; }
     const t = toast('بنرفع ' + (file.name || 'ملف') + '… 0%', 600000);
     try {
       const path = await uploadFile(file, p => { t.textContent = `بنرفع ${file.name}… ${p}%`; });
