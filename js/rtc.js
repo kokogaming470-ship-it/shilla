@@ -27,9 +27,9 @@ function ringSend(to, kind, extra) {
     setTimeout(() => sb.removeChannel(ch), 1200);
   });
 }
-async function ringUsers(ids, roomId) {
-  const room = S.rooms.find(r => r.id === roomId);
-  if (!room) return;
+async function ringUsers(ids, room) {
+  if (!room || !room.id) return;
+  const roomId = room.id;
   const payload = { roomId, roomName: room.name, serverName: S.server ? S.server.name : '' };
   ids.filter(id => id !== S.me.id).forEach(id => ringSend(id, 'ring', payload));
   toast('بيرن على ' + ids.length + '…');
@@ -69,13 +69,14 @@ function showIncoming(p) {
   box.querySelector('#incYes').onclick = async () => {
     stopRingSound(); box.classList.add('hidden');
     ringSend(p.from, 'accept');
-    if (p.serverName && S.servers.length) {
-      const srv = S.servers.find(s => s.name === p.serverName);
-      if (srv && (!S.server || S.server.id !== srv.id)) await openServer(srv.id);
+    if (p.serverName && S.convs.length) {
+      const c = S.convs.find(x => x.server.name === p.serverName);
+      if (c && (!S.server || S.server.id !== c.server.id)) await openConversation(c.server.id);
     }
-    const room = S.rooms.find(r => r.id === p.roomId);
-    if (room) { await openRoom(room.id); await joinVoice(room.id); }
-    else toast('الروم مش موجود');
+    const rq = await sb.from('rooms').select('*').eq('id', p.roomId).maybeSingle();
+    const room = rq.data;
+    if (room) { await openVoice(room.id); await joinVoice(room.id); }
+    else toast('المكالمة خلصت');
   };
   box.querySelector('#incNo').onclick = () => {
     stopRingSound(); box.classList.add('hidden');
@@ -439,12 +440,12 @@ async function ringSheet() {
   modal(card => {
     card.innerHTML = `<h3>رن على مين؟</h3><p>هيوصله إشعار مكالمة ويقدر يقبل أو يرفض.</p>
       <div class="pick">${others.map(u => `<button data-u="${u.id}">${avatarHTML(u)}<span>${esc(u.display_name)}<small>${isOnline(u.id) ? 'متصل' : 'مش متصل'}</small></span></button>`).join('') || '<p>مفيش حد تاني في السيرفر</p>'}</div>`;
-    card.querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
+    card.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => {
       closeModal();
-      const vr = S.rooms.find(r => r.kind === 'voice');
-      if (!vr) return toast('مفيش روم صوتي');
-      if (V.roomId !== vr.id) joinVoice(vr.id);
-      ringUsers([b.dataset.u], vr.id);
+      const vid = await ensureVoiceRoom();
+      if (!vid) return;
+      if (V.roomId !== vid) joinVoice(vid);
+      ringUsers([b.dataset.u], { id: vid, name: 'مكالمة' });
     });
   });
 }
