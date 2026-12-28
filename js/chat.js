@@ -54,55 +54,48 @@ function burstFx(n) {
 }
 function stickerHTML(id) { return `<div class="bubble sticker">${STICKERS[id] || STICKERS.heart}</div>`; }
 
-/* ---------- servers ---------- */
-function renderServers() {
-  const box = $('#serverStrip');
-  if (!box) return;
-  box.innerHTML = '';
-  S.servers.forEach(s => {
-    const b = el('button', 'srv' + (S.server && S.server.id === s.id ? ' active' : ''));
-    b.title = s.name;
-    b.innerHTML = s.icon_url ? `<img src="${esc(s.icon_url)}" alt="">` : esc((s.name || '؟').trim().charAt(0));
-    b.onclick = () => openServer(s.id);
-    box.append(b);
-  });
-  const add = el('button', 'srv add', '+');
-  add.title = 'سيرفر جديد أو كود دعوة';
-  add.onclick = serverMenu;
-  box.append(add);
-}
+/* ---------- محادثات (موديل واتساب) ---------- */
+S.convs = [];
 
-async function openServer(id) {
-  const srv = S.servers.find(s => s.id === id);
-  if (!srv) return;
-  S.server = srv;
-  S.room = null;
-  if (S.voiceRoom) leaveVoice();
-  renderServers();
-  await loadRooms(id);
-  await loadPreviews();
-  renderChatList();
-  const first = S.rooms.find(r => r.kind === 'text') || S.rooms[0];
-  if (first) openRoom(first.id);
-  else {
-    $('#headName').textContent = srv.name;
-    $('#headSub').textContent = 'مفيش رومات لسه';
-    $('#thread').innerHTML = '<div class="empty">السيرفر ده فاضي.<br>اعمل روم من زرار + في القائمة.</div>';
-  }
-}
-
-/* ---------- chat list ---------- */
-S.previews = {};
-S.reads = {};
-async function loadPreviews() {
-  S.previews = {}; S.reads = {};
-  const ids = S.rooms.map(r => r.id);
+async function loadConversations() {
+  await loadServers();
+  S.convs = [];
+  const ids = S.servers.map(s => s.id);
   if (!ids.length) return;
-  const { data } = await sb.from('room_messages').select('id,room_id,author_id,kind,body,file_name,created_at').in('room_id', ids).order('id', { ascending: false }).limit(120);
-  (data || []).forEach(m => { if (!S.previews[m.room_id]) S.previews[m.room_id] = m; });
-  const { data: rd } = await sb.from('room_reads').select('room_id,last_read_at').eq('user_id', S.me.id).in('room_id', ids);
-  (rd || []).forEach(r => { S.reads[r.room_id] = r.last_read_at; });
+  const { data: rooms } = await sb.from('rooms').select('*').in('server_id', ids).order('position');
+  const { data: mem } = await sb.from('server_members').select('server_id,user_id,role').in('server_id', ids);
+  const textRooms = (rooms || []).filter(r => r.kind === 'text');
+  const voiceRooms = (rooms || []).filter(r => r.kind === 'voice');
+  let msgs = [], reads = [];
+  if (textRooms.length) {
+    const r = await sb.from('room_messages').select('id,room_id,author_id,kind,body,file_name,created_at').in('room_id', textRooms.map(x => x.id)).order('id', { ascending: false }).limit(200);
+    msgs = r.data || [];
+  }
+  const rd = await sb.from('room_reads').select('room_id,last_read_at').eq('user_id', S.me.id);
+  reads = rd.data || [];
+  const lastByRoom = {}, readByRoom = {};
+  msgs.forEach(m => { if (!lastByRoom[m.room_id]) lastByRoom[m.room_id] = m; });
+  reads.forEach(r => { readByRoom[r.room_id] = r.last_read_at; });
+  S.servers.forEach(s => {
+    const tr = textRooms.find(r => r.server_id === s.id);
+    const vr = voiceRooms.find(r => r.server_id === s.id) || null;
+    const members = (mem || []).filter(m => m.server_id === s.id).map(m => m.user_id);
+    const last = tr ? lastByRoom[tr.id] : null;
+    const rdAt = tr ? readByRoom[tr.id] : null;
+    const unread = !!(last && last.author_id !== S.me.id && (!rdAt || new Date(last.created_at) > new Date(rdAt)));
+    const others = members.filter(id => id !== S.me.id);
+    const otherUser = others.length === 1 ? userById(others[0]) : null;
+    const isDM = members.length <= 2 && others.length === 1 && !!otherUser && (s.name === (otherUser.display_name || ''));
+    const title = isDM ? (otherUser.display_name || 'محادثة') : s.name;
+    S.convs.push({ server: s, room: tr, voiceRoom: vr, members, others, isDM, title, last, unread });
+  });
+  S.convs.sort((a, b) => {
+    const ta = a.last ? new Date(a.last.created_at).getTime() : 0;
+    const tb = b.last ? new Date(b.last.created_at).getTime() : 0;
+    return tb - ta;
+  });
 }
+
 function previewText(m) {
   if (!m) return 'ابدأ الكلام';
   if (m.kind === 'image') return 'صورة';
@@ -113,81 +106,69 @@ function previewText(m) {
   if (b.startsWith('[[sticker:')) return 'ستيكر';
   return b;
 }
-function convRow(room) {
-  const p = S.previews[room.id];
-  const last = p ? new Date(p.created_at) : null;
-  const rd = S.reads[room.id];
-  const unread = p && (!rd || new Date(p.created_at) > new Date(rd)) && p.author_id !== S.me.id;
-  const b = el('button', 'conv' + (S.room && S.room.id === room.id ? ' active' : ''));
-  const people = Object.values(S.presence).filter(x => x.room_id === room.id).length;
-  const who = p ? userById(p.author_id) : null;
-  const name = room.name;
-  b.innerHTML = (room.kind === 'voice'
-      ? `<span class="av" style="background:linear-gradient(135deg,#3AC6A8,#2E7CF6)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#08251F" stroke-width="2" stroke-linecap="round"><path d="M11 5v9M7 18h8"/><path d="M15 9a4 4 0 0 1-8 0"/></svg></span>`
-      : `<span class="av"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0A0A10" stroke-width="2" stroke-linejoin="round"><path d="M4 6.5h16v9H12l-5 4v-4H4z"/></svg></span>`)
-    + `<span class="conv-txt"><span class="conv-top"><b>${esc(name)}</b>${last ? `<time>${fmtTime(last)}</time>` : ''}</span>`
-    + `<span class="conv-bot">${people ? '<i class="live-dot"></i>' : ''}<span>${esc(who && who.id !== S.me.id ? who.display_name + ': ' : '')}${esc(previewText(p))}</span>${unread ? '<span class="unread">جديد</span>' : ''}</span></span>`;
-  b.onclick = () => openRoom(room.id);
+
+function convRow(c) {
+  const b = el('button', 'conv' + (S.conv && S.conv.server.id === c.server.id ? ' active' : ''));
+  const who = c.last ? userById(c.last.author_id) : null;
+  const u = c.isDM ? (userById(c.others[0]) || null) : null;
+  const avHTML = (u && u.avatar_url) ? `<span class="av"><img src="${esc(u.avatar_url)}" alt=""></span>`
+    : c.isDM ? `<span class="av">${esc((c.title || '؟').trim().charAt(0))}</span>`
+      : `<span class="av" style="background:linear-gradient(135deg,#3AC6A8,#2E7CF6)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#08251F" stroke-width="2" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="10" r="2.4"/><path d="M15.6 14.4c2.6-.3 5 1.5 5 4.2"/></svg></span>`;
+  b.innerHTML = avHTML
+    + `<span class="conv-txt"><span class="conv-top"><b>${esc(c.title)}</b>${c.last ? `<time>${fmtTime(c.last.created_at)}</time>` : ''}</span>`
+    + `<span class="conv-bot"><span>${esc(who && who.id !== S.me.id && !c.isDM ? who.display_name + ': ' : '')}${esc(previewText(c.last))}</span>${c.unread ? '<span class="unread">جديد</span>' : ''}</span></span>`;
+  b.onclick = () => openConversation(c.server.id);
   return b;
 }
+
 function renderChatList() {
   const box = $('#chatList');
   if (!box) return;
   box.innerHTML = '';
   const q = (($('#search') && $('#search').value) || '').trim().toLowerCase();
-  if (!S.server) {
-    box.append(el('div', 'empty', 'مفيش سيرفر مفتوح.<br>اعمل سيرفر أو ادخل بكود دعوة.'));
-    const j = el('button', 'conv', '<span class="av">#</span><span class="conv-txt"><span class="conv-top"><b>ادخل بكود دعوة</b></span><span class="conv-bot"><span>معاك كود من صاحبك؟</span></span></span>');
-    j.onclick = joinByCodeSheet;
-    const n = el('button', 'conv', '<span class="av">+</span><span class="conv-txt"><span class="conv-top"><b>سيرفر جديد</b></span><span class="conv-bot"><span>اعمل شلتك</span></span></span>');
-    n.onclick = newServerSheet;
-    box.append(j, n);
-    return;
+  let list = S.convs;
+  if (q) list = list.filter(c => (c.title || '').toLowerCase().includes(q));
+  if (!list.length) {
+    box.append(el('div', 'sect', `<span>${q ? 'مفيش نتايج' : 'مفيش محادثات'}</span>`));
   }
-  const texts = S.rooms.filter(r => r.kind === 'text' && (!q || r.name.toLowerCase().includes(q)));
-  const voices = S.rooms.filter(r => r.kind === 'voice' && (!q || r.name.toLowerCase().includes(q)));
-  if (texts.length) {
-    box.append(el('div', 'sect', '<span>المحادثات</span>'));
-    texts.forEach(r => box.append(convRow(r)));
+  list.forEach(c => box.append(convRow(c)));
+  if (!q) {
+    const add = el('button', 'conv');
+    add.innerHTML = `<span class="av" style="background:rgba(255,255,255,.08)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#D9CCFF" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>
+      <span class="conv-txt"><span class="conv-top"><b>محادثة جديدة</b></span><span class="conv-bot"><span>كلّم حد أو اعمل جروب</span></span></span>`;
+    add.onclick = newChatSheet;
+    box.append(add);
   }
-  if (voices.length) {
-    box.append(el('div', 'sect', '<span>الرومات الصوتية</span>'));
-    voices.forEach(r => box.append(convRow(r)));
-  }
-  if (!texts.length && !voices.length) box.append(el('div', 'empty', 'مفيش نتايج'));
 }
 
-/* ---------- room ---------- */
-async function openRoom(id) {
-  const room = S.rooms.find(r => r.id === id);
-  if (!room) return;
-  if (S.room && S.room.id !== id && S.voiceRoom && S.voiceRoom !== id) leaveVoice();
-  S.room = room;
+async function openConversation(serverId) {
+  const c = S.convs.find(x => x.server.id === serverId);
+  if (!c) return;
+  if (S.conv && S.conv.server.id !== serverId && S.voiceRoom) leaveVoice();
+  S.conv = c; S.server = c.server; S.room = c.room;
   renderChatList();
-  applyTheme(room.id);
   $('#app').classList.remove('list-open');
-  $('#headName').textContent = room.name;
-  $('#headSub').textContent = room.kind === 'voice' ? 'روم صوتي' : (room.topic || 'روم كتابة');
-  $('#thread').classList.toggle('hidden', room.kind === 'voice');
-  $('#voiceWrap').classList.toggle('hidden', room.kind !== 'voice');
-  $('#composer').classList.toggle('hidden', room.kind === 'voice');
-  $('#btnMembers').classList.remove('on');
-  $('#membersCol').classList.add('hidden');
-  if (room.kind === 'voice') { renderVoice(); }
-  else {
-    await loadMessages(room.id);
-    subscribeRoom(room.id);
-    markRead(room.id);
-  }
+  $('#headName').textContent = c.title;
+  const other = c.isDM ? userById(c.others[0]) : null;
+  $('#headSub').textContent = c.isDM
+    ? (other && isOnline(other.id) ? 'متصل دلوقتي' : 'آخر ظهور قريب')
+    : `${c.members.length} أعضاء`;
+  $('#thread').classList.remove('hidden');
+  $('#voiceWrap').classList.add('hidden');
+  $('#composer').classList.remove('hidden');
+  applyTheme(c.room ? c.room.id : c.server.id);
+  const av = (other && other.avatar_url) ? `<span class="av head-av" id="headAv"><img src="${esc(other.avatar_url)}" alt=""></span>`
+    : c.isDM ? `<span class="av head-av" id="headAv">${esc((c.title || '؟').charAt(0))}</span>`
+      : `<span class="av head-av" id="headAv" style="background:linear-gradient(135deg,#3AC6A8,#2E7CF6)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#08251F" stroke-width="2" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/></svg></span>`;
+  const old = $('#headAv'); if (old) old.outerHTML = av;
+  await loadMessages(c.room.id);
+  subscribeRoom(c.room.id);
+  markRead(c.room.id);
   renderMembers();
-  const av = room.kind === 'voice'
-    ? '<span class="av head-av" style="background:linear-gradient(135deg,#3AC6A8,#2E7CF6)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#08251F" stroke-width="2" stroke-linecap="round"><path d="M11 5v9M7 18h8"/><path d="M15 9a4 4 0 0 1-8 0"/></svg></span>'
-    : '<span class="av head-av"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0A0A10" stroke-width="2" stroke-linejoin="round"><path d="M4 6.5h16v9H12l-5 4v-4H4z"/></svg></span>';
-  $('#headAv').outerHTML = av.replace('class="av head-av"', 'class="av head-av" id="headAv"');
 }
 
 function unsubscribeRoom() {
-  S.subs.forEach(c => { try { sb.removeChannel(c); } catch (_) {} });
+  S.subs.forEach(ch => { try { sb.removeChannel(ch); } catch (_) {} });
   S.subs = [];
 }
 function subscribeRoom(roomId) {
@@ -199,8 +180,7 @@ function subscribeRoom(roomId) {
       if (!author) { await loadUsers(); author = userById(p.new.author_id); }
       S.msgs.push(Object.assign({}, p.new, { author }));
       renderMessages(true);
-      S.previews[roomId] = p.new;
-      renderChatList();
+      if (S.conv) { S.conv.last = p.new; renderChatList(); }
       if (p.new.author_id !== S.me.id) markRead(roomId);
     })
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'room_messages' }, p => {
@@ -213,8 +193,161 @@ function subscribeRoom(roomId) {
 async function markRead(roomId) {
   try {
     await sb.from('room_reads').upsert({ room_id: roomId, user_id: S.me.id, last_read_at: nowISO() }, { onConflict: 'room_id,user_id' });
-    S.reads[roomId] = nowISO();
+    if (S.conv && S.conv.room && S.conv.room.id === roomId) S.conv.unread = false;
   } catch (_) {}
+}
+
+/* ---------- محادثة جديدة / جروب ---------- */
+function pickPeople(opts, done) {
+  const chosen = new Set();
+  modal(card => {
+    card.innerHTML = `<h3>${esc(opts.title)}</h3>
+      ${opts.withName ? `<div class="field"><label>${esc(opts.nameLabel || 'الاسم')}</label><input id="pkName" maxlength="40"></div>` : ''}
+      <div class="search-wrap" style="margin:0 0 10px"><svg viewBox="0 0 24 24" class="ic"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="pkSearch" placeholder="بحث"></div>
+      <div class="pick" id="pkList" style="max-height:46vh;overflow:auto"></div>
+      <div class="row"><button class="btn sec" data-close>إلغاء</button><button class="btn primary" id="pkGo">${esc(opts.goLabel || 'تمام')}</button></div>`;
+    const list = card.querySelector('#pkList');
+    const draw = () => {
+      const q = (card.querySelector('#pkSearch').value || '').trim().toLowerCase();
+      list.innerHTML = '';
+      S.users.filter(u => u.id !== S.me.id && (!q || (u.display_name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q)))
+        .forEach(u => {
+          const b = el('button', chosen.has(u.id) ? 'on' : '');
+          b.style.cssText = chosen.has(u.id) ? 'background:rgba(123,92,255,.2);border-color:rgba(123,92,255,.5)' : '';
+          b.innerHTML = avatarHTML(u) + `<span style="flex:1;text-align:start"><b style="font-size:13px">${esc(u.display_name)}</b><br><small style="direction:ltr">@${esc(u.username)}</small></span>${chosen.has(u.id) ? '<span style="color:#A98BFF">✓</span>' : ''}`;
+          b.onclick = () => { chosen.has(u.id) ? chosen.delete(u.id) : chosen.add(u.id); draw(); };
+          list.append(b);
+        });
+      if (!list.children.length) list.append(el('div', 'sect', '<span>مفيش حد بالاسم ده</span>'));
+    };
+    card.querySelector('#pkSearch').oninput = draw;
+    draw();
+    card.querySelector('#pkGo').onclick = async () => {
+      const name = opts.withName ? (card.querySelector('#pkName').value || '').trim() : '';
+      if (opts.withName && !name) return toast('اكتب اسم الجروب');
+      if (!chosen.size) return toast('اختار حد على الأقل');
+      closeModal();
+      await done(name, Array.from(chosen));
+    };
+  });
+}
+
+function newChatSheet() {
+  modal(card => {
+    card.innerHTML = `<h3>محادثة جديدة</h3><p>كلّم حد لوحده، أو اعمل جروب مع صحابك.</p>
+      <div class="pick">
+        <button data-act="dm"><svg viewBox="0 0 24 24" class="ic"><path d="M4 6.5h16v9H12l-5 4v-4H4z"/></svg><span>محادثة مع حد</span></button>
+        <button data-act="group"><svg viewBox="0 0 24 24" class="ic"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="10" r="2.4"/><path d="M15.6 14.4c2.6-.3 5 1.5 5 4.2"/></svg><span>جروب جديد</span></button>
+      </div>`;
+    card.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+      closeModal();
+      if (b.dataset.act === 'dm') {
+        pickPeople({ title: 'كلّم مين؟', goLabel: 'ابدأ' }, async (name, ids) => {
+          const other = userById(ids[0]);
+          const srv = await createConversation((other && other.display_name) || 'محادثة', ids);
+          if (srv) { await refreshConvs(); await openConversation(srv); }
+        });
+      } else {
+        pickPeople({ title: 'جروب جديد', withName: true, nameLabel: 'اسم الجروب', goLabel: 'اعمله' }, async (name, ids) => {
+          const srv = await createConversation(name, ids);
+          if (srv) { await refreshConvs(); await openConversation(srv); toast('الجروب اتعمل'); }
+        });
+      }
+    });
+  });
+}
+
+async function createConversation(name, userIds) {
+  const { data, error } = await sb.from('servers').insert({ name: name, owner_id: S.me.id }).select().single();
+  if (error) { toast(errText(error)); return null; }
+  await sb.from('server_members').insert({ server_id: data.id, user_id: S.me.id, role: 'owner' });
+  for (const uid of userIds) {
+    const r = await sb.from('server_members').insert({ server_id: data.id, user_id: uid, role: 'member' });
+    if (r.error) console.warn('add member failed', r.error.message);
+  }
+  const r2 = await sb.from('rooms').insert({ server_id: data.id, name: name, kind: 'text', position: 0 });
+  if (r2.error) { toast(errText(r2.error)); }
+  return data.id;
+}
+
+async function refreshConvs() {
+  await loadUsers();
+  await loadConversations();
+  renderChatList();
+}
+
+function addMembersSheet() {
+  if (!S.conv) return;
+  const have = new Set(S.conv.members);
+  pickPeople({ title: 'إضافة أعضاء', goLabel: 'ضيفهم' }, async (name, ids) => {
+    for (const uid of ids) {
+      if (have.has(uid)) continue;
+      const { error } = await sb.from('server_members').insert({ server_id: S.conv.server.id, user_id: uid, role: 'member' });
+      if (error) toast(errText(error));
+    }
+    await refreshConvs();
+    const c = S.convs.find(x => x.server.id === S.conv.server.id);
+    if (c) { S.conv = c; $('#headSub').textContent = c.isDM ? $('#headSub').textContent : `${c.members.length} أعضاء`; renderMembers(); }
+    toast('اتضافوا');
+  });
+}
+
+function chatMenu() {
+  if (!S.conv) return;
+  const c = S.conv;
+  const owner = c.server.owner_id === S.me.id || S.me.is_admin;
+  modal(card => {
+    card.innerHTML = `<h3>${esc(c.title)}</h3><p>${c.isDM ? 'محادثة فردية' : c.members.length + ' أعضاء'}</p>
+      <div class="pick">
+        <button data-act="add"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg><span>إضافة أعضاء</span></button>
+        <button data-act="theme"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/></svg><span>ديكور المحادثة</span></button>
+        ${owner ? '<button data-act="del"><svg viewBox="0 0 24 24" class="ic"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg><span>مسح المحادثة</span></button>' : '<button data-act="leave"><svg viewBox="0 0 24 24" class="ic"><path d="M14 5l-7 7 7 7"/><path d="M20 5v14"/></svg><span>أطلع من المحادثة</span></button>'}
+      </div>`;
+    card.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+      const a = b.dataset.act; closeModal();
+      if (a === 'add') addMembersSheet();
+      if (a === 'theme') themeSheet();
+      if (a === 'del') deleteConversation();
+      if (a === 'leave') leaveConversation();
+    });
+  });
+}
+
+async function deleteConversation() {
+  if (!confirm('متأكد تمسح المحادثة كلها؟')) return;
+  await sb.from('servers').delete().eq('id', S.conv.server.id);
+  S.conv = null; S.server = null; S.room = null; S.msgs = [];
+  await refreshConvs();
+  $('#thread').innerHTML = '';
+  $('#headName').textContent = 'الشلة';
+  $('#headSub').textContent = 'اختار محادثة';
+}
+async function leaveConversation() {
+  await sb.from('server_members').delete().eq('server_id', S.conv.server.id).eq('user_id', S.me.id);
+  S.conv = null; S.server = null; S.room = null; S.msgs = [];
+  await refreshConvs();
+  $('#thread').innerHTML = '';
+  $('#headName').textContent = 'الشلة';
+  $('#headSub').textContent = 'اختار محادثة';
+}
+
+async function ensureVoiceRoom() {
+  if (!S.conv) return null;
+  if (S.conv.voiceRoom) return S.conv.voiceRoom.id;
+  const { data, error } = await sb.from('rooms').insert({ server_id: S.conv.server.id, name: 'مكالمة', kind: 'voice', position: 1 }).select().single();
+  if (error) { toast(errText(error)); return null; }
+  S.conv.voiceRoom = data;
+  return data.id;
+}
+
+async function openVoice(roomId) {
+  const { data } = await sb.from('rooms').select('*').eq('id', roomId).single();
+  if (!data) return;
+  S.room = data;
+  $('#thread').classList.add('hidden');
+  $('#voiceWrap').classList.remove('hidden');
+  $('#composer').classList.add('hidden');
+  renderVoice();
 }
 
 /* ---------- messages ---------- */
@@ -494,122 +627,13 @@ async function openProfile(u) {
         <button class="btn sec" data-close>تمام</button>
       </div>`;
     const ring = card.querySelector('#pRing');
-    if (ring) ring.onclick = () => {
-      const vr = S.rooms.find(r => r.kind === 'voice');
-      if (!vr) return toast('مفيش روم صوتي في السيرفر');
+    if (ring) ring.onclick = async () => {
       closeModal();
-      ringUsers([u.id], vr.id);
+      const vid = await ensureVoiceRoom();
+      if (!vid) return;
+      ringUsers([u.id], { id: vid, name: 'مكالمة' });
     };
   });
-}
-
-/* ---------- servers & rooms ---------- */
-function serverMenu() {
-  if (!S.server) {
-    modal(card => {
-      card.innerHTML = `<h3>ابدأ من هنا</h3><p>ادخل سيرفر بكود من صاحبك، أو اعمل سيرفر لنفسك.</p>
-        <div class="pick"><button data-act="join"><span>⇥</span><span>ادخل سيرفر بكود</span></button>
-        <button data-act="new"><span>✳</span><span>سيرفر جديد</span></button></div>`;
-      card.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
-        closeModal();
-        if (b.dataset.act === 'join') joinByCodeSheet(); else newServerSheet();
-      });
-    });
-    return;
-  }
-  const owner = S.server.owner_id === S.me.id || S.me.is_admin;
-  modal(card => {
-    card.innerHTML = `<h3>${esc(S.server.name)}</h3><p>كود الدعوة: <b style="direction:ltr;display:inline-block">${esc(S.server.invite_code)}</b></p>
-      <div class="pick">
-        <button data-act="copy"><span>⧉</span><span>انسخ كود الدعوة</span></button>
-        ${owner ? '<button data-act="room"><span>＋</span><span>روم جديد<small>كتابة أو صوت</small></span></button>' : ''}
-        <button data-act="join"><span>⇥</span><span>ادخل سيرفر بكود</span></button>
-        <button data-act="new"><span>✳</span><span>سيرفر جديد</span></button>
-        ${owner ? '<button data-act="del"><span>⌫</span><span>امسح السيرفر</span></button>' : '<button data-act="leave"><span>⤺</span><span>اسيب السيرفر</span></button>'}
-      </div>`;
-    card.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
-      const a = b.dataset.act;
-      closeModal();
-      if (a === 'copy') { navigator.clipboard.writeText(S.server.invite_code); toast('اتنسخ الكود'); }
-      if (a === 'room') newRoomSheet();
-      if (a === 'join') joinByCodeSheet();
-      if (a === 'new') newServerSheet();
-      if (a === 'del') deleteServer();
-      if (a === 'leave') leaveServer();
-    });
-  });
-}
-function newServerSheet() {
-  modal(card => {
-    card.innerHTML = `<h3>سيرفر جديد</h3><p>السيرفر فيه رومات للناس تتكلم فيها.</p>
-      <div class="field"><label>اسم السيرفر</label><input id="nsName" maxlength="40" placeholder="مثلاً: صحاب المدرسة"></div>
-      <div class="row"><button class="btn sec" data-close>إلغاء</button><button class="btn primary" id="nsGo">اعمله</button></div>`;
-    card.querySelector('#nsGo').onclick = async () => {
-      const name = card.querySelector('#nsName').value.trim();
-      if (!name) return;
-      const { data, error } = await sb.from('servers').insert({ name, owner_id: S.me.id }).select().single();
-      if (error) return toast(errText(error));
-      await sb.from('server_members').insert({ server_id: data.id, user_id: S.me.id, role: 'owner' });
-      await sb.from('rooms').insert([
-        { server_id: data.id, name: 'العامة', kind: 'text', position: 0 },
-        { server_id: data.id, name: 'الروم الصوتي', kind: 'voice', position: 1 }
-      ]);
-      closeModal();
-      await loadServers();
-      await openServer(data.id);
-      toast('السيرفر اتعمل');
-    };
-  });
-}
-function newRoomSheet() {
-  modal(card => {
-    card.innerHTML = `<h3>روم جديد</h3>
-      <div class="field"><label>الاسم</label><input id="nrName" maxlength="40" placeholder="مثلاً: ماتش"></div>
-      <div class="field"><label>النوع</label><select id="nrKind"><option value="text">كتابة</option><option value="voice">صوت</option></select></div>
-      <div class="row"><button class="btn sec" data-close>إلغاء</button><button class="btn primary" id="nrGo">اعمله</button></div>`;
-    card.querySelector('#nrGo').onclick = async () => {
-      const name = card.querySelector('#nrName').value.trim();
-      const kind = card.querySelector('#nrKind').value;
-      if (!name) return;
-      const { error } = await sb.from('rooms').insert({ server_id: S.server.id, name, kind, position: S.rooms.length });
-      if (error) return toast(errText(error));
-      closeModal();
-      await loadRooms(S.server.id);
-      await loadPreviews();
-      renderChatList();
-      toast('الروم اتعمل');
-    };
-  });
-}
-function joinByCodeSheet() {
-  modal(card => {
-    card.innerHTML = `<h3>ادخل سيرفر</h3><p>هات كود الدعوة من صاحب السيرفر.</p>
-      <div class="field"><label>الكود</label><input id="jcCode" style="direction:ltr" placeholder="a1b2c3d4"></div>
-      <div class="row"><button class="btn sec" data-close>إلغاء</button><button class="btn primary" id="jcGo">ادخل</button></div>`;
-    card.querySelector('#jcGo').onclick = async () => {
-      const code = card.querySelector('#jcCode').value.trim();
-      const { data, error } = await sb.from('servers').select('*').eq('invite_code', code).maybeSingle();
-      if (error || !data) return toast('الكود غلط');
-      const { error: e2 } = await sb.from('server_members').insert({ server_id: data.id, user_id: S.me.id });
-      if (e2 && !String(e2.message).includes('duplicate')) return toast(errText(e2));
-      closeModal();
-      await loadServers();
-      await openServer(data.id);
-      toast('دخلت ' + data.name);
-    };
-  });
-}
-async function deleteServer() {
-  if (!confirm('متأكد تمسح السيرفر وكل روماته؟')) return;
-  await sb.from('servers').delete().eq('id', S.server.id);
-  S.server = null; S.room = null;
-  await loadServers();
-  if (S.servers.length) openServer(S.servers[0].id); else { renderServers(); renderChatList(); }
-}
-async function leaveServer() {
-  await sb.from('server_members').delete().eq('server_id', S.server.id).eq('user_id', S.me.id);
-  await loadServers();
-  if (S.servers.length) openServer(S.servers[0].id); else { S.server = null; renderServers(); renderChatList(); }
 }
 
 /* ---------- themes & stickers ---------- */
