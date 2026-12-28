@@ -346,3 +346,44 @@ input,textarea{font:inherit;color:inherit}
 .game{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);font-size:12.5px}
 .game b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .game small{color:var(--mut2);font-size:11px}
+
+/* ============ motion & polish ============ */
+@keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.86)}60%{transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
+@keyframes slideStart{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:-300px 0}100%{background-position:300px 0}}
+@keyframes aurora{0%{transform:translate3d(-4%,-2%,0) scale(1)}50%{transform:translate3d(4%,3%,0) scale(1.08)}100%{transform:translate3d(-4%,-2%,0) scale(1)}}
+.main{position:relative;overflow:hidden}
+.main::before{
+  content:'';position:absolute;inset:-20% -10%;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(46% 38% at 78% 8%,rgba(124,92,255,.16),transparent 70%),
+    radial-gradient(40% 34% at 12% 92%,rgba(58,198,168,.12),transparent 70%),
+    radial-gradient(30% 26% at 50% 50%,rgba(228,199,126,.05),transparent 70%);
+  filter:blur(10px);animation:aurora 26s ease-in-out infinite;
+}
+.main > *{position:relative;z-index:1}
+.msg{animation:riseIn .28s var(--ease) both}
+.msg:nth-child(n+12){animation:none}
+.room,.member,.srv,.rail-logo{transition:transform .18s var(--ease),background .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.room:active,.srv:active{transform:scale(.97)}
+.room.active::after{content:'';position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;background:var(--vio2);box-shadow:0 0 12px var(--vio2)}
+.btn,.vbtn,.icon-btn,.send{transition:transform .16s var(--ease),background .16s var(--ease),box-shadow .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease)}
+.btn:active,.vbtn:active,.icon-btn:active,.send:active{transform:scale(.97)}
+.btn:focus-visible,.vbtn:focus-visible,.icon-btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid rgba(124,92,255,.6);outline-offset:2px}
+.modal-card{animation:popIn .3s var(--ease) both}
+.drawer-card{animation:slideStart .32s var(--ease) both}
+.skel{height:44px;border-radius:12px;margin:8px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:600px 100%;animation:shimmer 1.4s linear infinite}
+.tile.speaking .av{box-shadow:0 0 0 3px rgba(58,198,168,.55),0 12px 30px -12px rgba(58,198,168,.7)}
+.badge-box .badge-svg{animation:popIn .45s var(--ease) both}
+.profile-banner{background-color:#12131c}
+.profile-banner::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,7,11,0) 40%,rgba(12,13,20,.9))}
+.toast{animation:riseIn .25s var(--ease) both}
+.tile{animation:popIn .35s var(--ease) both}
+.tile:nth-child(2){animation-delay:.05s}
+.tile:nth-child(3){animation-delay:.1s}
+.tile:nth-child(4){animation-delay:.15s}
+.composer:focus-within{background:rgba(124,92,255,.06)}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+.game .gk{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:#0A0A10;background:linear-gradient(135deg,#A98BFF,#6E4BFF)}
+.game .gk.app{background:linear-gradient(135deg,#5FD3A6,#2F9C7C)}
