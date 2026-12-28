@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=483494">
+<link rel="stylesheet" href="css/app.css?v=483688">
 </head>
 <body>
 
@@ -56,20 +56,19 @@
       <button class="tab" data-tab="up" role="tab">حساب جديد</button>
     </div>
     <form id="formIn" class="form">
-      <label>اسم المستخدم أو الإيميل<input name="who" type="text" autocomplete="username" required placeholder="leader_shadow"></label>
-      <label>كلمة السر<input name="pass" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••"></label>
+      <label>اسم المستخدم<input name="who" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>كلمة السر<input name="pass" type="password" autocomplete="current-password" required minlength="6"></label>
       <button class="btn primary" type="submit"><span>ادخل</span></button>
     </form>
     <form id="formUp" class="form hidden">
-      <label>اسمك اللي هيظهر<input name="display" type="text" maxlength="40" required placeholder="مثلاً: حنكش"></label>
-      <label>اسم المستخدم<input name="username" type="text" pattern="[A-Za-z0-9_]{3,20}" required placeholder="leader_shadow"></label>
-      <label>الإيميل<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-      <label>كلمة السر<input name="pass" type="password" autocomplete="new-password" required minlength="6" placeholder="٦ حروف على الأقل"></label>
+      <label>اسمك اللي هيظهر<input name="display" type="text" maxlength="40" required autocomplete="name"></label>
+      <label>اسم المستخدم<input name="username" type="text" pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" spellcheck="false" required></label>
+      <label>كلمة السر<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>
       <button class="btn primary" type="submit"><span>اعمل الحساب</span></button>
-      <p class="hint">اسم المستخدم بيتحدد من لوحة التحكم بعد كده لو عايز تغيّره.</p>
+      <p class="hint">مفيش إيميل خالص — اسم مستخدم وكلمة سر وخلاص. اسم المستخدم تقدر تغيّره من لوحة التحكم.</p>
     </form>
     <p id="authErr" class="err hidden"></p>
-    <p class="auth-foot">الشلة — نسخة <b id="ver">4.0</b></p>
+    <p class="auth-foot">الشلة — نسخة <b id="ver">4.1</b></p>
   </div>
 </div>
 
@@ -88,7 +87,7 @@
     </header>
     <div class="search-wrap">
       <svg viewBox="0 0 24 24" class="ic"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
-      <input id="search" placeholder="دوّر على حد أو روم">
+      <input id="search" placeholder="بحث">
     </div>
     <div class="server-strip" id="serverStrip"></div>
     <div class="chat-list" id="chatList"></div>
@@ -126,7 +125,7 @@
       <button class="round-btn" id="btnAttach" title="صورة أو ملف"><svg viewBox="0 0 24 24" class="ic"><path d="M8 12.5V8a4 4 0 0 1 8 0v8.5a3 3 0 0 1-6 0V9"/></svg></button>
       <button class="round-btn" id="btnSticker" title="ستيكرز"><svg viewBox="0 0 24 24" class="ic"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M12 3.5V12h8.5"/></svg></button>
       <div class="input-wrap">
-        <textarea id="input" rows="1" placeholder="اكتب رسالة…"></textarea>
+        <textarea id="input" rows="1" placeholder="اكتب رسالة"></textarea>
         <button class="round-btn mini" id="btnMic" title="تسجيل صوتي"><svg viewBox="0 0 24 24" class="ic"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 12a6.5 6.5 0 0 0 13 0M12 18.5V21"/></svg></button>
       </div>
       <button class="send" id="btnSend" title="إرسال"><svg viewBox="0 0 24 24"><path d="M3.4 11.2 20 4l-6.6 16-2.6-6.6z"/></svg></button>
@@ -148,10 +147,10 @@
 <input type="file" id="filePick" multiple accept="image/*,video/*,audio/*,.pdf,.zip,.rar,.doc,.docx,.txt" class="hidden">
 
 <script src="vendor/supabase.js"></script>
-<script src="js/config.js?v=483494"></script>
-<script src="js/core.js?v=483494"></script>
-<script src="js/chat.js?v=483494"></script>
-<script src="js/rtc.js?v=483494"></script>
-<script src="js/boot.js?v=483494"></script>
+<script src="js/config.js?v=483688"></script>
+<script src="js/core.js?v=483688"></script>
+<script src="js/chat.js?v=483688"></script>
+<script src="js/rtc.js?v=483688"></script>
+<script src="js/boot.js?v=483688"></script>
 </body>
 </html>
