@@ -263,52 +263,52 @@ function negotiate(roomId) {
   const st = V.ch.presenceState();
   const ids = [];
   for (const k in st) for (const p of st[k]) { const id = p.user_id || k; if (id && id !== S.me.id) ids.push(id); }
-  ids.forEach(id => {
-    if (V.pcs.has(id)) return;
-    if (String(S.me.id) > String(id)) makeOffer(id);
-  });
+  ids.forEach(id => { if (!V.pcs.has(id)) newPeer(id); });
 }
 
 function newPeer(id) {
   const pc = new RTCPeerConnection(CFG.ICE);
-  const entry = { pc, stream: new MediaStream(), state: {}, ice: [] };
+  const entry = { pc, stream: new MediaStream(), state: {}, ice: [], makingOffer: false, polite: String(S.me.id) < String(id) };
   V.peers.set(id, entry);
   V.pcs.set(id, pc);
   if (V.local) V.local.getTracks().forEach(t => pc.addTrack(t, V.local));
   pc.addTransceiver('video', { direction: 'sendrecv' });
   pc.onicecandidate = e => { if (e.candidate) sig(id, 'ice', { candidate: e.candidate }); };
   pc.ontrack = e => {
-    entry.stream.addTrack(e.track);
-    if (e.track.kind === 'video') e.track.onunmute = () => { paintTiles(); };
+    if (!entry.stream.getTracks().includes(e.track)) entry.stream.addTrack(e.track);
+    e.track.onunmute = () => paintTiles();
     paintTiles();
   };
+  pc.onnegotiationneeded = async () => {
+    try {
+      entry.makingOffer = true;
+      await pc.setLocalDescription();
+      sig(id, 'offer', { sdp: pc.localDescription });
+    } catch (_) {} finally { entry.makingOffer = false; }
+  };
   pc.onconnectionstatechange = () => {
-    if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) {
-      if (pc.connectionState !== 'disconnected') dropPeer(id);
-    }
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') dropPeer(id);
   };
   return entry;
 }
-async function makeOffer(id) {
-  const e = newPeer(id);
-  const offer = await e.pc.createOffer();
-  await e.pc.setLocalDescription(offer);
-  sig(id, 'offer', { sdp: e.pc.localDescription });
-}
+
 async function onSig(p) {
   if (!p || p.to !== S.me.id) return;
   const id = p.from;
   let e = V.peers.get(id);
   if (p.kind === 'offer') {
     if (!e) e = newPeer(id);
+    const collision = e.makingOffer || e.pc.signalingState !== 'stable';
+    if (collision && !e.polite) return;
+    if (collision) { try { await e.pc.setLocalDescription({ type: 'rollback' }); } catch (_) {} }
     await e.pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
     for (const c of e.ice) { try { await e.pc.addIceCandidate(c); } catch (_) {} }
     e.ice = [];
-    const ans = await e.pc.createAnswer();
-    await e.pc.setLocalDescription(ans);
+    await e.pc.setLocalDescription();
     sig(id, 'answer', { sdp: e.pc.localDescription });
   } else if (p.kind === 'answer') {
     if (!e) return;
+    if (e.pc.signalingState !== 'have-local-offer') return;
     await e.pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
     for (const c of e.ice) { try { await e.pc.addIceCandidate(c); } catch (_) {} }
     e.ice = [];
