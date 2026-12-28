@@ -71,7 +71,7 @@ async function openRoom(id) {
   if (S.room && S.room.id !== id && S.voiceRoom && S.voiceRoom !== id) leaveVoice();
   S.room = room;
   renderRooms();
-  $('#roomName').textContent = (room.kind === 'voice' ? '🔊 ' : '# ') + room.name;
+  $('#roomName').textContent = (room.kind === 'voice' ? '◉ ' : '# ') + room.name;
   $('#roomSub').textContent = room.topic || (room.kind === 'voice' ? 'روم صوتي' : '');
   $('#chatWrap').classList.toggle('hidden', room.kind === 'voice');
   $('#voiceWrap').classList.toggle('hidden', room.kind !== 'voice');
@@ -116,6 +116,8 @@ async function markRead(roomId) {
 
 /* ---------- messages ---------- */
 async function loadMessages(roomId) {
+  const box0 = $('#msgs');
+  if (box0 && !S.msgs.length) box0.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   const { data, error } = await sb.from('room_messages').select('*').eq('room_id', roomId).order('id', { ascending: false }).limit(60);
   if (error) { toast(errText(error)); return; }
   S.msgs = (data || []).reverse().map(m => Object.assign({}, m, { author: userById(m.author_id) }));
@@ -380,7 +382,7 @@ async function openProfile(u) {
           <small>${nxt ? `فاضل ${Math.max(0, nxt.h - Math.floor((u.activity_seconds || 0) / 3600))} ساعة على «${nxt.name}»` : 'وصلت أعلى مرحلة'}</small>
         </div>
       </div>
-      ${games.length ? `<h4 class="sec-title">أكتر حاجة بيلعبها</h4><div class="games">${games.map(g => `<div class="game"><span>${g.kind === 'game' ? '🎮' : '🖥'}</span><b>${esc(g.name)}</b><small>${fmtHours(g.seconds)}</small></div>`).join('')}</div>` : ''}
+      ${games.length ? `<h4 class="sec-title">أكتر حاجة بيلعبها</h4><div class="games">${games.map(g => `<div class="game"><span class="gk ${g.kind}">${g.kind === 'game' ? 'G' : 'A'}</span><b>${esc(g.name)}</b><small>${fmtHours(g.seconds)}</small></div>`).join('')}</div>` : ''}
       <div class="row" style="margin-top:16px">
         <button class="btn sec" id="pRing">رن عليه</button>
         <button class="btn sec" data-close>تمام</button>
