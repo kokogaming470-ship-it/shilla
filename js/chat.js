@@ -518,7 +518,7 @@ function settingsSheet() {
         <input type="checkbox" id="stHide" ${S.me.hide_activity ? 'checked' : ''}> أخفي اللي بفتحه عن الناس</label>
       <p class="hint">اسم المستخدم بيتغيّر من لوحة التحكم بس.</p>
       <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="shilla-android.apk" download>نزّل تطبيق الأندرويد</a>
-      <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" href="https://github.com/kokogaming470-ship-it/shilla/releases/download/v3.0/Shilla-3.0-win.zip" target="_blank" rel="noopener">نزّل تطبيق الكمبيوتر (ويندوز)</a>
+      <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" href="https://github.com/kokogaming470-ship-it/shilla/releases/download/v3.2/Shilla-3.2-win.zip" target="_blank" rel="noopener">نزّل تطبيق الكمبيوتر (ويندوز)</a>
       <div class="row"><button class="btn sec" id="stOut">اطلع من الحساب</button><button class="btn primary" id="stSave">حفظ</button></div>`;
     card.querySelector('#stSave').onclick = async () => {
       const name = card.querySelector('#stName').value.trim();
