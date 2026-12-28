@@ -31,17 +31,23 @@ const STICKERS = {
   star: '<svg viewBox="0 0 100 100"><defs><linearGradient id="s4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE59A"/><stop offset="1" stop-color="#FF9A3C"/></linearGradient></defs><path d="M50 12l11 23 25 3-18 18 5 25-23-13-23 13 5-25-18-18 25-3z" fill="url(#s4)"/></svg>',
   thumbs: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36" fill="#4FA8FF"/><path d="M40 72V46l8-16c1-4 7-4 8 1l-2 12h12c5 0 8 4 6 9l-6 20z" fill="#fff"/><rect x="26" y="46" width="9" height="26" rx="3" fill="#fff"/></svg>'
 };
-const FX_EMOJI = ['❤️', '💜', '✨', '🔥', '🎉', '💫', '⭐'];
+const FX_SHAPES = [
+  '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.1-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.9-8 11-8 11z" fill="#FF6B8B"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16.9 6.2 19.8l1.6-6.6L2.6 8.8l6.8-.5z" fill="#FFD166"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z" fill="#A98BFF"/></svg>',
+  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#5FD3A6"/></svg>',
+  '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="8" height="8" rx="2" fill="#4FA8FF" transform="rotate(18 8 8)"/></svg>'
+];
 function burstFx(n) {
   const fx = $('#fx'); if (!fx) return;
   const count = n || 14;
   for (let i = 0; i < count; i++) {
     const s = document.createElement('i');
-    s.textContent = FX_EMOJI[Math.floor(Math.random() * FX_EMOJI.length)];
+    s.innerHTML = FX_SHAPES[Math.floor(Math.random() * FX_SHAPES.length)];
     s.style.left = (10 + Math.random() * 80) + 'vw';
     s.style.bottom = (10 + Math.random() * 20) + 'vh';
     s.style.animationDelay = (Math.random() * 260) + 'ms';
-    s.style.fontSize = (16 + Math.random() * 18) + 'px';
+    s.style.width = s.style.height = (14 + Math.random() * 16) + 'px';
     fx.append(s);
     setTimeout(() => s.remove(), 1900);
   }
