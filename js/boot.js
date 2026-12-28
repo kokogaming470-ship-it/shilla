@@ -74,7 +74,7 @@
   $('#btnSettings').onclick = settingsSheet;
   $('#btnMe').onclick = () => openProfile(S.me);
   $('#btnMembers').onclick = toggleMembers;
-  $('#btnBack').onclick = () => $('#app').classList.remove('list-open');
+  $('#btnBack').onclick = () => $('#app').classList.add('list-open');
   $('#lbClose').onclick = () => $('#lightbox').classList.add('hidden');
   $('#lightbox').onclick = e => { if (e.target.id === 'lightbox') $('#lightbox').classList.add('hidden'); };
 
