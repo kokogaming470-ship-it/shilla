@@ -335,7 +335,8 @@ async function renderMembers() {
   box.innerHTML = '';
   list.forEach(u => {
     const b = el('button', 'member');
-    b.innerHTML = avatarHTML(u) + `<div class="mi"><b>${esc(u.display_name)}</b><small>${isOnline(u.id) ? 'متصل دلوقتي' : (u.last_seen_at ? 'آخر ظهور ' + fmtDay(u.last_seen_at) : '')}</small></div><span class="pdot ${isOnline(u.id) ? 'on' : ''}" data-uid="${u.id}"></span>`;
+    const sub = (u.now_playing && !u.hide_activity) ? activityLine(u) : (isOnline(u.id) ? 'متصل دلوقتي' : (u.last_seen_at ? 'آخر ظهور ' + fmtDay(u.last_seen_at) : ''));
+    b.innerHTML = avatarHTML(u) + `<div class="mi"><b>${esc(u.display_name)}</b><small>${sub}</small></div><span class="pdot ${isOnline(u.id) ? 'on' : ''}" data-uid="${u.id}"></span>`;
     b.onclick = () => openProfile(u);
     box.append(b);
   });
@@ -349,17 +350,40 @@ function toggleMembers() {
   if (on) renderMembers();
 }
 
-function openProfile(u) {
+async function openProfile(u) {
+  const tier = badgeFor(u.activity_seconds);
+  const nxt = nextTier(u.activity_seconds);
+  let games = [];
+  try {
+    const { data } = await sb.from('playtime').select('kind,name,seconds').eq('user_id', u.id).order('seconds', { ascending: false }).limit(6);
+    games = data || [];
+  } catch (_) {}
+  const pct = nxt ? Math.min(100, Math.round(((u.activity_seconds || 0) / 3600 - tier.h) / (nxt.h - tier.h) * 100)) : 100;
   modal(card => {
     card.innerHTML = `
-      <div style="display:flex;gap:14px;align-items:center;margin-bottom:16px">
-        ${avatarHTML(u)}
-        <div><h3 style="margin:0">${esc(u.display_name)}</h3><p style="margin:0;color:var(--mut2);direction:ltr">@${esc(u.username)}</p></div>
+      <div class="profile-banner" style="background-image:url('${esc(u.banner_url || '')}')">
+        <div class="pb-fallback"></div>
       </div>
-      <p style="font-size:12.5px;color:var(--mut)">${isOnline(u.id) ? 'متصل دلوقتي' : 'آخر ظهور: ' + (u.last_seen_at ? new Date(u.last_seen_at).toLocaleString('ar-EG') : 'مش معروف')}</p>
-      <div class="row">
+      <div class="profile-head">
+        ${avatarHTML(u, 'big')}
+        <div class="ph-txt">
+          <h3>${esc(u.display_name)} ${badgeSVG(tier, 22)}</h3>
+          <p style="direction:ltr">@${esc(u.username)}</p>
+          ${u.bio ? `<p class="bio">${esc(u.bio)}</p>` : ''}
+          <p class="np-line">${activityLine(u) || (isOnline(u.id) ? 'متصل دلوقتي' : 'مش متصل')}</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <div class="badge-box">${badgeSVG(tier, 40)}<div><b>${tier.name}</b><small>${fmtHours(u.activity_seconds)} إجمالي</small></div></div>
+        <div class="badge-progress">
+          <div class="bp-bar"><i style="width:${pct}%"></i></div>
+          <small>${nxt ? `فاضل ${Math.max(0, nxt.h - Math.floor((u.activity_seconds || 0) / 3600))} ساعة على «${nxt.name}»` : 'وصلت أعلى مرحلة'}</small>
+        </div>
+      </div>
+      ${games.length ? `<h4 class="sec-title">أكتر حاجة بيلعبها</h4><div class="games">${games.map(g => `<div class="game"><span>${g.kind === 'game' ? '🎮' : '🖥'}</span><b>${esc(g.name)}</b><small>${fmtHours(g.seconds)}</small></div>`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:16px">
         <button class="btn sec" id="pRing">رن عليه</button>
-        ${u.id === S.me.id ? '<button class="btn sec" data-close>تمام</button>' : ''}
+        <button class="btn sec" data-close>تمام</button>
       </div>`;
     const ring = card.querySelector('#pRing');
     if (ring) ring.onclick = () => {
@@ -487,16 +511,35 @@ function settingsSheet() {
         ${avatarHTML(S.me)}<div><b>${esc(S.me.display_name)}</b><p style="margin:0;color:var(--mut2);direction:ltr">@${esc(S.me.username)}</p></div>
       </div>
       <div class="field"><label>الاسم اللي هيظهر</label><input id="stName" maxlength="40" value="${esc(S.me.display_name)}"></div>
+      <div class="field"><label>نبذة عنك</label><input id="stBio" maxlength="120" value="${esc(S.me.bio || '')}" placeholder="سطر عنك"></div>
       <div class="field"><label>صورة الحساب</label><input id="stAv" type="file" accept="image/*"></div>
+      <div class="field"><label>بانر البروفايل</label><input id="stBanner" type="file" accept="image/*"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-bottom:10px">
+        <input type="checkbox" id="stHide" ${S.me.hide_activity ? 'checked' : ''}> أخفي اللي بفتحه عن الناس</label>
       <p class="hint">اسم المستخدم بيتغيّر من لوحة التحكم بس.</p>
       <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="shilla-android.apk" download>نزّل تطبيق الأندرويد</a>
       <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" href="https://github.com/kokogaming470-ship-it/shilla/releases/download/v3.0/Shilla-3.0-win.zip" target="_blank" rel="noopener">نزّل تطبيق الكمبيوتر (ويندوز)</a>
       <div class="row"><button class="btn sec" id="stOut">اطلع من الحساب</button><button class="btn primary" id="stSave">حفظ</button></div>`;
     card.querySelector('#stSave').onclick = async () => {
       const name = card.querySelector('#stName').value.trim();
+      const bio = card.querySelector('#stBio').value.trim();
       const f = card.querySelector('#stAv').files[0];
+      const bf = card.querySelector('#stBanner').files[0];
+      const hide = card.querySelector('#stHide').checked;
       const patch = {};
+      if (hide !== !!S.me.hide_activity) patch.hide_activity = hide;
+      if (bio !== (S.me.bio || '')) patch.bio = bio;
       if (name && name !== S.me.display_name) patch.display_name = name;
+      if (bf) {
+        try {
+          const ext = (bf.name.match(/\.[a-z0-9]+$/i) || ['.jpg'])[0];
+          const path = `${S.me.id}/banner${ext}`;
+          const { error } = await sb.storage.from('avatars').upload(path, bf, { upsert: true, contentType: bf.type });
+          if (error) throw error;
+          const { data } = sb.storage.from('avatars').getPublicUrl(path);
+          patch.banner_url = data.publicUrl + '?v=' + Date.now();
+        } catch (e) { toast(errText(e)); }
+      }
       if (f) {
         try {
           const ext = (f.name.match(/\.[a-z0-9]+$/i) || ['.jpg'])[0];
