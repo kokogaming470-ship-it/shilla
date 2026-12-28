@@ -53,6 +53,9 @@ function onRingSignal(p) {
 function showIncoming(p) {
   const box = $('#incoming');
   const caller = userById(p.from) || { display_name: p.fromName || 'حد' };
+  if (window.shillaDesktop && window.shillaDesktop.notifyCall) {
+    try { window.shillaDesktop.notifyCall({ from: caller.display_name, text: 'بيرن عليك في «' + (p.roomName || 'مكالمة') + '»' }); } catch (_) {}
+  }
   box.innerHTML = `
     <div class="inc-card">
       ${avatarHTML(caller)}
@@ -86,7 +89,12 @@ function showIncoming(p) {
   clearTimeout(V.incTimer);
   V.incTimer = setTimeout(() => { stopRingSound(); box.classList.add('hidden'); V.incoming = null; }, 45000);
 }
-function hideIncoming() { stopRingSound(); $('#incoming').classList.add('hidden'); V.incoming = null; }
+function hideIncoming() {
+  stopRingSound();
+  $('#incoming').classList.add('hidden');
+  V.incoming = null;
+  if (window.shillaDesktop && window.shillaDesktop.clearCall) { try { window.shillaDesktop.clearCall(); } catch (_) {} }
+}
 
 /* ringtone */
 let ringCtx = null, ringTimer = null;
