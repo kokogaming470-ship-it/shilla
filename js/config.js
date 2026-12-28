@@ -2,7 +2,7 @@
 window.SHILLA = {
   SUPABASE_URL: 'https://ltybrmhzyxmcdjpwgzca.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_JDYImEoSKqIKj7GUu83eFg_nJ2oGSMB',
-  VERSION: '3.0.1',
+  VERSION: '4.0',
   MAX_UPLOAD: 100 * 1024 * 1024,
   ICE: {
     iceServers: [
