@@ -226,6 +226,77 @@ function startHeartbeat() {
   beat();
 }
 
+
+/* ---------- badges & activity ---------- */
+const BADGE_TIERS = [
+  { h: 0,    id: 'new',    name: 'واحد جديد',  color: '#8B8D9E', shape: 'circle' },
+  { h: 10,   id: 'friend', name: 'صاحب',       color: '#5FD3A6', shape: 'shield' },
+  { h: 50,   id: 'pro',    name: 'محترف',      color: '#4FA8FF', shape: 'hex' },
+  { h: 100,  id: 'beast',  name: 'وحش',        color: '#A98BFF', shape: 'star' },
+  { h: 500,  id: 'legend', name: 'أسطورة',     color: '#E4C77E', shape: 'diamond' },
+  { h: 1000, id: 'eternal',name: 'خالد',       color: '#FF7A90', shape: 'crown' }
+];
+function badgeFor(seconds) {
+  const hours = (seconds || 0) / 3600;
+  let b = BADGE_TIERS[0];
+  for (const t of BADGE_TIERS) if (hours >= t.h) b = t;
+  return Object.assign({ hours }, b);
+}
+function nextTier(seconds) {
+  const hours = (seconds || 0) / 3600;
+  return BADGE_TIERS.find(t => hours < t.h) || null;
+}
+function badgeSVG(tier, size) {
+  const s = size || 26;
+  const c = tier.color;
+  const shapes = {
+    circle: '<circle cx="24" cy="24" r="18"/>',
+    shield: '<path d="M24 5 41 12v12c0 11-7 18-17 22-10-4-17-11-17-22V12z"/>',
+    hex: '<path d="M24 4 41 14v20L24 44 7 34V14z"/>',
+    star: '<path d="M24 4l6.2 12.9 14.1 2-10.2 9.9 2.4 14L24 36l-12.5 6.8 2.4-14L3.7 18.9l14.1-2z"/>',
+    diamond: '<path d="M24 3 45 24 24 45 3 24z"/>',
+    crown: '<path d="M6 34 9 13l10 8 5-13 5 13 10-8 3 21z"/>'
+  };
+  return `<svg viewBox="0 0 48 48" width="${s}" height="${s}" class="badge-svg" style="color:${c}">${shapes[tier.shape] || shapes.circle}</svg>`;
+}
+function activityLine(u) {
+  if (!u || u.hide_activity || !u.now_playing) return '';
+  const kind = u.now_playing_kind === 'game' ? 'بيلعب' : 'فاتح';
+  return `<span class="np">${kind} <b>${esc(u.now_playing)}</b></span>`;
+}
+function fmtHours(seconds) {
+  const h = Math.floor((seconds || 0) / 3600);
+  const m = Math.floor(((seconds || 0) % 3600) / 60);
+  if (h >= 1) return `${h} ساعة${m ? ' و' + m + ' د' : ''}`;
+  return `${m} دقيقة`;
+}
+
+
+/* ---------- desktop activity reporter ---------- */
+function startActivityReporter() {
+  if (!window.shillaDesktop || typeof window.shillaDesktop.getActivity !== 'function') return;
+  let lastAt = Date.now();
+  let lastName = null;
+  const tick = async () => {
+    try {
+      const a = await window.shillaDesktop.getActivity();
+      const secs = Math.max(0, Math.min(120, Math.round((Date.now() - lastAt) / 1000)));
+      lastAt = Date.now();
+      if (!a || !a.name) {
+        if (lastName) { await sb.rpc('report_activity', { p_name: null }); lastName = null; }
+        return;
+      }
+      if (lastName !== a.name) {
+        await sb.rpc('report_activity', { p_name: a.name, p_kind: a.kind || 'app', p_seconds: 0 });
+        lastName = a.name;
+      }
+      await sb.rpc('report_activity', { p_name: a.name, p_kind: a.kind || 'app', p_seconds: secs });
+    } catch (_) {}
+  };
+  tick();
+  setInterval(tick, 30000);
+}
+
 /* ---------- boot ---------- */
 async function boot() {
   $('#ver').textContent = CFG.VERSION;
@@ -276,6 +347,7 @@ async function enterApp() {
   await step('watchUsers', async () => { if (typeof watchUsers === 'function') watchUsers(); });
   await step('openServer', async () => { if (S.servers.length) await openServer(S.servers[0].id); else renderServers(); });
   await step('claim', async () => maybeOfferOwnerClaim());
+  await step('activity', async () => startActivityReporter());
 }
 
 async function maybeOfferOwnerClaim() {
