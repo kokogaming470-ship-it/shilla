@@ -31,6 +31,7 @@ function toast(text, ms) {
   const t = el('div', 'toast', esc(text));
   $('#toasts').append(t);
   setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 320); }, ms || 2600);
+  return t;
 }
 function avatarHTML(user, cls) {
   const u = user || {};
@@ -211,7 +212,7 @@ function isOnline(id) { return !!S.presence[id]; }
 function renderPresence() {
   if (S.room) renderMembers();
   $$('.pdot[data-uid]').forEach(d => d.classList.toggle('on', isOnline(d.dataset.uid)));
-  renderRooms();
+  if (typeof renderChatList === 'function') renderChatList();
 }
 
 /* ---------- heartbeat ---------- */
@@ -387,6 +388,6 @@ function paintMe() {
   $('#meName').textContent = S.me.display_name;
   $('#meUser').textContent = '@' + S.me.username;
   $('#meAv').innerHTML = avatarHTML(S.me).replace(/^<span[^>]*>|<\/span>$/g, '');
-  $('#meAv2').innerHTML = avatarHTML(S.me).replace(/^<span[^>]*>|<\/span>$/g, '');
+  const av2 = $('#meAv2'); if (av2) av2.innerHTML = avatarHTML(S.me).replace(/^<span[^>]*>|<\/span>$/g, '');
   $('#meAv').style.background = S.me.avatar_url ? 'none' : '';
 }
