@@ -96,5 +96,6 @@
     if (e.key === 'Escape') { closeModal(); hideIncoming(); $('#lightbox').classList.add('hidden'); }
   });
 
+  window.addEventListener('load', () => { if (window.innerWidth <= 820) $('#app').classList.add('list-open'); });
   boot().catch(err => { console.error(err); showAuth(); authError(errText(err)); });
 })();
