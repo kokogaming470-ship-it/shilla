@@ -387,3 +387,8 @@ input,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
 .game .gk{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:#0A0A10;background:linear-gradient(135deg,#A98BFF,#6E4BFF)}
 .game .gk.app{background:linear-gradient(135deg,#5FD3A6,#2F9C7C)}
+/* share tile takes the stage */
+.tiles .tile.share{grid-column:1/-1;aspect-ratio:16/9;max-height:62vh}
+.tiles .tile.share video{object-fit:contain;background:#05050A}
+.tiles .tile.share .nm{background:rgba(124,92,255,.7);color:#fff}
+.voice-head h3 .dotlive{margin-inline-end:6px}
