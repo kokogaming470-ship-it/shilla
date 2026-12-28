@@ -272,7 +272,6 @@ function newPeer(id) {
   V.peers.set(id, entry);
   V.pcs.set(id, pc);
   if (V.local) V.local.getTracks().forEach(t => pc.addTrack(t, V.local));
-  pc.addTransceiver('video', { direction: 'sendrecv' });
   pc.onicecandidate = e => { if (e.candidate) sig(id, 'ice', { candidate: e.candidate }); };
   pc.ontrack = e => {
     if (!entry.stream.getTracks().includes(e.track)) entry.stream.addTrack(e.track);
@@ -353,27 +352,38 @@ function leaveVoice() {
 }
 
 /* ---------- camera & screen ---------- */
+
+function setVideoTrackForAll(track) {
+  V.peers.forEach(e => {
+    e.pc.getSenders().filter(s => s.track && s.track.kind === 'video').forEach(s => {
+      try { e.pc.removeTrack(s); } catch (_) {}
+    });
+    if (track) {
+      try { e.pc.addTrack(track, V.local || new MediaStream([track])); } catch (_) {}
+    }
+  });
+  broadcastState();
+}
+
 async function toggleCamera() {
   if (!V.local) return;
   if (V.camOn) {
     if (V.camTrack) { V.camTrack.stop(); V.camTrack = null; }
     V.camOn = false;
-    V.peers.forEach((e, id) => { const s = e.pc.getSenders().find(x => x.track && x.track.kind === 'video') || e.pc.getSenders().find(x => !x.track); if (s) s.replaceTrack(null).catch(() => {}); });
-    paintTiles(); paintVoiceBar(); broadcastState();
+    setVideoTrackForAll(V.sharing && V.shareStream ? V.shareStream.getVideoTracks()[0] : null);
+    paintTiles(); paintVoiceBar();
     return;
   }
   try {
     const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     V.camTrack = st.getVideoTracks()[0];
     V.local.addTrack(V.camTrack);
-    V.peers.forEach(e => {
-      const s = e.pc.getSenders().find(x => x.track === null || (x.track && x.track.kind === 'video'));
-      if (s) s.replaceTrack(V.camTrack).catch(() => {});
-    });
     V.camOn = true;
-    paintTiles(); paintVoiceBar(); broadcastState();
+    setVideoTrackForAll(V.camTrack);
+    paintTiles(); paintVoiceBar();
   } catch (e) { toast('مش قادر أشغّل الكاميرا'); }
 }
+
 function shareSheet() {
   if (!canShare()) return toast('الشير مش مدعوم على المتصفح ده');
   modal(card => {
@@ -398,21 +408,27 @@ async function startShare(preset, withAudio) {
   } catch (e) { return; }
   const vt = V.shareStream.getVideoTracks()[0];
   V.sharing = true;
-  V.peers.forEach(e => {
-    const s = e.pc.getSenders().find(x => x.track === null || (x.track && x.track.kind === 'video'));
-    if (s) s.replaceTrack(vt).catch(() => {});
-  });
+  V.shareAudio = withAudio && V.shareStream.getAudioTracks().length > 0;
   vt.onended = () => stopShare();
-  paintTiles(); paintVoiceBar(); broadcastState();
+  setVideoTrackForAll(vt);
+  // صوت الشير: بنبعته كتراك صوت إضافي لو المستخدم طلبه
+  if (V.shareAudio) {
+    const at = V.shareStream.getAudioTracks()[0];
+    V.peers.forEach(e => { try { e.pc.addTrack(at, V.shareStream); } catch (_) {} });
+  }
+  paintTiles(); paintVoiceBar();
 }
+
 function stopShare() {
   if (V.shareStream) V.shareStream.getTracks().forEach(t => t.stop());
-  V.shareStream = null; V.sharing = false;
+  V.shareStream = null; V.sharing = false; V.shareAudio = false;
   V.peers.forEach(e => {
-    const s = e.pc.getSenders().find(x => x.track === null || (x.track && x.track.kind === 'video'));
-    if (s) s.replaceTrack(V.camOn ? V.camTrack : null).catch(() => {});
+    e.pc.getSenders().filter(s => s.track && s.track.kind === 'audio' && s.track !== (V.local && V.local.getAudioTracks()[0])).forEach(s => {
+      try { e.pc.removeTrack(s); } catch (_) {}
+    });
   });
-  paintTiles(); paintVoiceBar(); broadcastState();
+  setVideoTrackForAll(V.camOn ? V.camTrack : null);
+  paintTiles(); paintVoiceBar();
 }
 
 /* ---------- ring sheet ---------- */
