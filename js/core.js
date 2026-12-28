@@ -117,8 +117,8 @@ function authError(msg) {
 }
 const AUTH_ERR = {
   'Invalid login credentials': 'الاسم أو كلمة السر غلط.',
-  'Email not confirmed': 'الإيميل مش متأكد.',
-  'User already registered': 'الإيميل ده معمول بيه حساب قبل كده.',
+  'Email not confirmed': 'الحساب محتاج تأكيد من لوحة التحكم.',
+  'User already registered': 'اسم المستخدم ده محجوز، اختار غيره.',
   'Password should be at least 6 characters': 'كلمة السر لازم ٦ حروف على الأقل.',
   'bad_username': 'اسم المستخدم لازم حروف إنجليزي وأرقام و _ بس، من ٣ لـ ٢٠.',
   'bad_display_name': 'اكتب اسمك اللي هيظهر.',
@@ -141,11 +141,14 @@ async function signIn(who, pass) {
   const { error } = await sb.auth.signInWithPassword({ email, password: pass });
   if (error) throw error;
 }
-async function signUp(display, username, email, pass) {
-  const { data, error } = await sb.auth.signUp({ email: email.trim(), password: pass, options: { data: { username, display_name: display } } });
+async function signUp(display, username, pass) {
+  const uname = String(username || '').trim().toLowerCase();
+  // مفيش إيميل خالص — بنولّد عنوان داخلي من اسم المستخدم
+  const email = uname + '@shilla.app';
+  const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { username: uname, display_name: display } } });
   if (error) throw error;
   if (!data.session) {
-    const { error: e2 } = await sb.auth.signInWithPassword({ email: email.trim(), password: pass });
+    const { error: e2 } = await sb.auth.signInWithPassword({ email, password: pass });
     if (e2) throw e2;
   }
   const { error: e3 } = await sb.rpc('register_me', { p_username: username.trim(), p_display_name: display.trim() });
