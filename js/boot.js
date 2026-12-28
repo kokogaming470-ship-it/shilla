@@ -21,7 +21,7 @@
     e.preventDefault();
     const f = e.target, btn = f.querySelector('button');
     btn.disabled = true;
-    try { await signUp(f.display.value, f.username.value, f.email.value, f.pass.value); await enterApp(); }
+    try { await signUp(f.display.value, f.username.value, f.pass.value); await enterApp(); }
     catch (err) { authError(errText(err)); }
     btn.disabled = false;
   };
@@ -91,6 +91,19 @@
     if (V.roomId !== vr.id) await joinVoice(vr.id);
     if (!V.camOn) toggleCamera();
   };
+
+  /* mobile: خلي الشاشة تسمع الكيبورد ومتقطعش حاجة */
+  const vv = window.visualViewport;
+  if (vv) {
+    const sync = () => {
+      const gap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty('--kb', gap + 'px');
+      if (gap > 120 && S.room) { const t = $('#thread'); if (t) t.scrollTop = t.scrollHeight; }
+    };
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    sync();
+  }
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeModal(); hideIncoming(); $('#lightbox').classList.add('hidden'); }
