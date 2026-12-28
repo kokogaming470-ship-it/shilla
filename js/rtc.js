@@ -187,7 +187,7 @@ function paintTiles() {
         t.append(a);
       }
     }
-    t.append(el('div', 'nm', `${esc(p.user.display_name || 'حد')} ${p.mic === false ? '<span class="muted">✕</span>' : ''}`));
+    t.append(el('div', 'nm', `${p.share ? 'بيشارك الشاشة · ' : ''}${esc(p.user.display_name || 'حد')} ${p.mic === false ? '<span class="muted">✕</span>' : ''}`));
     box.append(t);
   });
   startSpeakingLoop();
