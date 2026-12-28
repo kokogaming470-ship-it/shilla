@@ -9,11 +9,11 @@
     "notes": "نسخة الويندوز بقت تحدّث نفسها لوحدها."
   },
   "android": {
-    "version": "3.1",
-    "versionCode": 31,
+    "version": "4.0",
+    "versionCode": 40,
     "url": "https://kokogaming470-ship-it.github.io/shilla/shilla-android.apk",
-    "size": 37693,
-    "sha256": "47aa009f4f2fb1d91c5cd6655c0935c6da265fbc515b40fbf3cd0199a6211841",
-    "notes": ""
+    "size": 21014,
+    "sha256": "59d9e22da18bbd290812c0983a46a253500d643c8ec73c3cbad16091efc69cb0",
+    "notes": "التطبيق بقى يفحص التحديثات وينزّلها لوحده."
   }
 }
