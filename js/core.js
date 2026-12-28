@@ -349,7 +349,7 @@ async function enterApp() {
   await step('presence', async () => startPresence());
   await step('heartbeat', async () => startHeartbeat());
   await step('watchUsers', async () => { if (typeof watchUsers === 'function') watchUsers(); });
-  await step('openServer', async () => { if (S.servers.length) await openServer(S.servers[0].id); else renderServers(); });
+  await step('convs', async () => { await refreshConvs(); if (S.convs.length) await openConversation(S.convs[0].server.id); });
   await step('claim', async () => maybeOfferOwnerClaim());
   await step('activity', async () => startActivityReporter());
 }
@@ -378,9 +378,8 @@ function ownerClaimSheet() {
       closeModal();
       await loadMe(); paintMe();
       try {
-        await ensureDefaultServer();
-        await loadServers();
-        if (S.servers.length) await openServer(S.servers[0].id);
+        await refreshConvs();
+        if (S.convs.length) await openConversation(S.convs[0].server.id);
       } catch (_) {}
       toast('إنت مالك الشلة دلوقتي — من الإعدادات تقدر تفتح لوحة التحكم', 5000);
     };
