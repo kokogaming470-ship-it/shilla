@@ -53,42 +53,28 @@
   });
 
   /* chrome */
-  $('#btnNew').onclick = () => {
-    modal(card => {
-      card.innerHTML = `<h3>ابدأ حاجة جديدة</h3><p>محادثة في سيرفر جديد، أو ادخل بكود من صاحبك.</p>
-        <div class="pick">
-          <button data-act="new"><span>✳</span><span>سيرفر جديد<small>اعمل شلتك</small></span></button>
-          <button data-act="join"><span>⇥</span><span>ادخل بكود دعوة</span></button>
-          ${S.server ? '<button data-act="room"><span>＋</span><span>روم جديد<small>كتابة أو صوت</small></span></button>' : ''}
-        </div>`;
-      card.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
-        closeModal();
-        const a = b.dataset.act;
-        if (a === 'new') newServerSheet();
-        if (a === 'join') joinByCodeSheet();
-        if (a === 'room') newRoomSheet();
-      });
-    });
-  };
+  $('#btnNew').onclick = newChatSheet;
   $('#search').oninput = renderChatList;
   $('#btnSettings').onclick = settingsSheet;
   $('#btnMe').onclick = () => openProfile(S.me);
-  $('#btnMembers').onclick = toggleMembers;
+  $('#btnMembers').onclick = addMembersSheet;
   $('#btnBack').onclick = () => $('#app').classList.add('list-open');
   $('#lbClose').onclick = () => $('#lightbox').classList.add('hidden');
   $('#lightbox').onclick = e => { if (e.target.id === 'lightbox') $('#lightbox').classList.add('hidden'); };
 
   $('#btnCall').onclick = async () => {
-    const vr = S.rooms.find(r => r.kind === 'voice');
-    if (!vr) return toast('مفيش روم صوتي في السيرفر — اعمل واحد من +');
-    await openRoom(vr.id);
-    if (V.roomId !== vr.id) await joinVoice(vr.id);
+    if (!S.conv) return toast('اختار محادثة الأول');
+    const id = await ensureVoiceRoom();
+    if (!id) return;
+    await openVoice(id);
+    if (V.roomId !== id) await joinVoice(id);
   };
   $('#btnVideo').onclick = async () => {
-    const vr = S.rooms.find(r => r.kind === 'voice');
-    if (!vr) return toast('مفيش روم صوتي في السيرفر');
-    await openRoom(vr.id);
-    if (V.roomId !== vr.id) await joinVoice(vr.id);
+    if (!S.conv) return toast('اختار محادثة الأول');
+    const id = await ensureVoiceRoom();
+    if (!id) return;
+    await openVoice(id);
+    if (V.roomId !== id) await joinVoice(id);
     if (!V.camOn) toggleCamera();
   };
 
