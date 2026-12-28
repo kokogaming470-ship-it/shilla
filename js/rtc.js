@@ -272,8 +272,6 @@ function newPeer(id) {
   V.peers.set(id, entry);
   V.pcs.set(id, pc);
   if (V.local) V.local.getTracks().forEach(t => pc.addTrack(t, V.local));
-  pc.addTransceiver('video', { direction: 'sendrecv' });
-  pc.addTransceiver('audio', { direction: 'sendrecv' });
   pc.onicecandidate = e => { if (e.candidate) sig(id, 'ice', { candidate: e.candidate }); };
   pc.ontrack = e => {
     if (!entry.stream.getTracks().includes(e.track)) entry.stream.addTrack(e.track);
@@ -355,21 +353,23 @@ function leaveVoice() {
 
 /* ---------- camera & screen ---------- */
 
-function slotSender(e, kind, index) {
-  const same = e.pc.getTransceivers().filter(t => (t.receiver.track && t.receiver.track.kind === kind) || (t.sender.track && t.sender.track.kind === kind));
-  const t = same[index];
-  if (t) { try { t.direction = 'sendrecv'; } catch (_) {} return t.sender; }
-  return e.pc.addTransceiver(kind, { direction: 'sendrecv' }).sender;
-}
 function setVideoTrackForAll(track) {
   V.peers.forEach(e => {
-    try { slotSender(e, 'video', 0).replaceTrack(track || null); } catch (_) {}
+    e.pc.getSenders().filter(s => s.track && s.track.kind === 'video').forEach(s => {
+      try { e.pc.removeTrack(s); } catch (_) {}
+    });
+    if (track) {
+      try { e.pc.addTrack(track, V.local || new MediaStream([track])); } catch (_) {}
+    }
   });
   broadcastState();
 }
 function setShareAudioForAll(track) {
   V.peers.forEach(e => {
-    try { slotSender(e, 'audio', 1).replaceTrack(track || null); } catch (_) {}
+    e.pc.getSenders().filter(s => s.track && s.track.kind === 'audio' && s.track !== (V.local && V.local.getAudioTracks()[0])).forEach(s => {
+      try { e.pc.removeTrack(s); } catch (_) {}
+    });
+    if (track) { try { e.pc.addTrack(track, V.shareStream); } catch (_) {} }
   });
 }
 
