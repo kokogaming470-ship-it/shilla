@@ -1,0 +1,19 @@
+{
+  "web": "4.0",
+  "updated": "2026-12-28T20:45:00Z",
+  "windows": {
+    "version": "3.3.0",
+    "url": "https://github.com/kokogaming470-ship-it/shilla/releases/download/v3.3/Shilla-3.3-win.zip",
+    "size": 127615813,
+    "sha256": "56fb15f6fe7d27b25b93adb88c8ae8507a623531cd520eefbe6a14542cc0b004",
+    "notes": "نسخة الويندوز بقت تحدّث نفسها لوحدها."
+  },
+  "android": {
+    "version": "3.1",
+    "versionCode": 31,
+    "url": "https://kokogaming470-ship-it.github.io/shilla/shilla-android.apk",
+    "size": 37693,
+    "sha256": "47aa009f4f2fb1d91c5cd6655c0935c6da265fbc515b40fbf3cd0199a6211841",
+    "notes": ""
+  }
+}
