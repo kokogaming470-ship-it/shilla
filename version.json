@@ -2,11 +2,11 @@
   "web": "4.0",
   "updated": "2026-12-28T20:45:00Z",
   "windows": {
-    "version": "3.3.0",
-    "url": "https://github.com/kokogaming470-ship-it/shilla/releases/download/v3.3/Shilla-3.3-win.zip",
-    "size": 127615813,
-    "sha256": "56fb15f6fe7d27b25b93adb88c8ae8507a623531cd520eefbe6a14542cc0b004",
-    "notes": "نسخة الويندوز بقت تحدّث نفسها لوحدها."
+    "version": "3.4.0",
+    "url": "https://github.com/kokogaming470-ship-it/shilla/releases/download/v3.4/Shilla-3.4-win.zip",
+    "size": 127616622,
+    "sha256": "33fa20bf71a968b4875862cc2aacb6c1bf74fae2c434a1b465bc2a90decd1640",
+    "notes": "التطبيق بيقعد في الخلفية ويرصد اللعبة، وفيه تحديث تلقائي."
   },
   "android": {
     "version": "4.0",
