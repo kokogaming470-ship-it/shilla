@@ -321,9 +321,9 @@ input,textarea{font:inherit;color:inherit}
 /* ============ profile / badges / activity ============ */
 .profile-banner{height:96px;border-radius:14px;background-size:cover;background-position:center;position:relative;overflow:hidden;margin:-6px -6px 0}
 .pb-fallback{position:absolute;inset:0;background:linear-gradient(120deg,#2A1B54,#101A2E 55%,#12302B)}
-.profile-head{display:flex;gap:14px;align-items:flex-start;margin-top:-28px;padding:0 4px;position:relative}
+.profile-head{display:flex;gap:12px;align-items:flex-start;margin-top:-30px;padding:0 4px;position:relative}
 .profile-head .av.big{width:64px;height:64px;font-size:22px;border:3px solid #0C0D14;box-shadow:0 10px 24px -12px #000}
-.ph-txt{flex:1;min-width:0;padding-top:30px}
+.ph-txt{flex:1;min-width:0;padding-top:34px;text-align:start}
 .ph-txt h3{margin:0;font-size:17px;display:flex;align-items:center;gap:6px}
 .ph-txt p{margin:2px 0 0;font-size:12px;color:var(--mut2)}
 .ph-txt .bio{margin-top:6px;color:var(--mut);font-size:12.5px;line-height:1.7}
@@ -332,6 +332,7 @@ input,textarea{font:inherit;color:inherit}
 .np-line{margin-top:6px!important}
 .badge-row{display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
 .badge-box{display:flex;align-items:center;gap:10px;flex:none}
+.badge-box .badge-svg{width:42px;height:42px}
 .badge-box b{display:block;font-size:13px}
 .badge-box small{display:block;font-size:10.5px;color:var(--mut2)}
 .badge-progress{flex:1;min-width:0}
