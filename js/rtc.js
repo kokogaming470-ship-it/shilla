@@ -118,7 +118,7 @@ function renderVoice() {
   const people = Object.entries(S.presence).filter(([uid, p]) => p.room_id === room.id).length;
   box.innerHTML = `
     <div class="voice-head">
-      <h3>🔊 ${esc(room.name)} ${people ? `<span class="pill">${people} موجودين</span>` : ''}</h3>
+      <h3><span class="dotlive" style="margin:0 6px 0 0"></span>${esc(room.name)} ${people ? `<span class="pill">${people} موجودين</span>` : ''}</h3>
       ${inHere ? '' : '<button class="btn primary" id="vJoin">ادخل الروم</button>'}
     </div>
     <div class="tiles" id="tiles"></div>
@@ -187,7 +187,7 @@ function paintTiles() {
         t.append(a);
       }
     }
-    t.append(el('div', 'nm', `${esc(p.user.display_name || 'حد')} ${p.mic === false ? '<span class="muted">🔇</span>' : ''}`));
+    t.append(el('div', 'nm', `${esc(p.user.display_name || 'حد')} ${p.mic === false ? '<span class="muted">✕</span>' : ''}`));
     box.append(t);
   });
   startSpeakingLoop();
